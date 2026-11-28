@@ -39,6 +39,12 @@ export default function AutocompleteSelector({
 
   const selectedOption = options.find(opt => opt.id === selectedValue);
 
+  useEffect(() => {
+    if (!selectedValue) {
+      setQuery("");
+    }
+  }, [selectedValue]);
+
   const filteredOptions = options.filter(({ label }) =>
     normalizeText(label).includes(normalizeText(query))
   );
@@ -54,7 +60,7 @@ export default function AutocompleteSelector({
       <div className="relative">
         <input
           type="text"
-          value={selectedOption ? selectedOption.label : query || ""}
+          value={selectedOption ? selectedOption.label : (selectedValue ? String(selectedValue) : query || "")}
           onChange={(e) => {
             setQuery(e.target.value);
             if (selectedValue) onSelect(null);

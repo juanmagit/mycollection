@@ -1,6 +1,15 @@
+"use client";
 import { Filter, Movie } from "../../types/types";
 import { TMDB_IMAGE_BASE, POSTER_SIZE } from "../../config";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import FilterComponent from "../filter";
 import MovieDetails from "./details";
 import Badge, { BadgeType } from "./badge";
@@ -8,6 +17,13 @@ import SortComponent, { SortOption } from "../sort";
 import { filterMovies, sortMovies } from "../../utils";
 import { MoviesSummary } from "../../utils/movies-summary";
 import Suggestions from "../suggestions";
+import { useCollection } from "../../context/collection-context";
+import {
+  areFiltersEqual,
+  buildCatalogHref,
+  buildCatalogQueryString,
+  parseCatalogSearchParams,
+} from "../../utils/url-state";
 
 export default function MoviesList({
   movies,
@@ -16,16 +32,319 @@ export default function MoviesList({
   movies: Movie[];
   moviesSummary: MoviesSummary;
 }) {
-  const [filteredMovies, setFilteredMovies] = useState<Movie[]>([]);
-  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-  const [filter, setFilter] = useState<Filter>(null);
-  const [sort, setSort] = useState<SortOption>(SortOption.TITLE_ASC);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const {
+    setLastCatalogHref,
+    saveCatalogScroll,
+    getCatalogScroll,
+    openedMovieInAppRef,
+  } = useCollection();
+
+  const parsedUrl = useMemo(
+    () => parseCatalogSearchParams(searchParams),
+    [searchParams]
+  );
+
+  const [filter, setFilter] = useState<Filter>(parsedUrl.filter);
+  const [sort, setSort] = useState<SortOption>(parsedUrl.sort);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [isSortDrawerOpen, setIsSortDrawerOpen] = useState(false);
+
+  const filterRef = useRef<Filter>(filter);
+  const sortRef = useRef<SortOption>(sort);
+  const movieIdRef = useRef<string | null>(parsedUrl.movieId);
+  const isAnyDrawerOpenRef = useRef(false);
+  const queryBeforeDrawerRef = useRef<string | null>(null);
+  const pendingSyncQueryRef = useRef<string | null>(null);
+  const isRestoringScrollRef = useRef(false);
+  const shouldResetScrollAfterDrawerRef = useRef(false);
+  const hasRestoredMountScrollRef = useRef(false);
+  const prevMovieIdRef = useRef<string | null>(parsedUrl.movieId);
+
+  filterRef.current = filter;
+  sortRef.current = sort;
+  movieIdRef.current = parsedUrl.movieId;
+
+  const isAnyDrawerOpen = isFilterDrawerOpen || isSortDrawerOpen;
+  isAnyDrawerOpenRef.current = isAnyDrawerOpen;
+
+  const selectedMovie = useMemo(() => {
+    if (!parsedUrl.movieId) return null;
+    return movies.find((m) => m.trello.id === parsedUrl.movieId) ?? null;
+  }, [movies, parsedUrl.movieId]);
+
+  // Synchronous computation so grid height is known immediately on mount for scroll restoration
+  const filteredMovies = useMemo(() => {
+    const filtered = filterMovies(movies, filter);
+    return sortMovies(filtered, sort);
+  }, [movies, filter, sort]);
+
+  // Scroll key represents the active catalog view (filters + sort, excluding movie modal)
+  const catalogScrollKey = useMemo(
+    () => buildCatalogQueryString({ filter, sort }),
+    [filter, sort]
+  );
+
+  // Remember latest catalog URL so navigating back from /config restores filters & sort
+  useEffect(() => {
+    setLastCatalogHref(`/${catalogScrollKey}`);
+  }, [catalogScrollKey, setLastCatalogHref]);
+
+  // Sync external URL changes (e.g. Back/Forward, clicking "Mi Colección") into local state
+  useEffect(() => {
+    const currentQuery = searchParams.toString()
+      ? `?${searchParams.toString()}`
+      : "";
+
+    if (isAnyDrawerOpenRef.current) {
+      return;
+    }
+
+    if (pendingSyncQueryRef.current !== null) {
+      if (currentQuery === pendingSyncQueryRef.current) {
+        pendingSyncQueryRef.current = null;
+      }
+      return;
+    }
+
+    setFilter((prev) =>
+      areFiltersEqual(prev, parsedUrl.filter) ? prev : parsedUrl.filter
+    );
+    setSort((prev) => (prev === parsedUrl.sort ? prev : parsedUrl.sort));
+  }, [searchParams, parsedUrl]);
+
+  // Track scroll position continuously while viewing the catalog (without scroll-locking overlays)
+  const isScrollLocked = Boolean(selectedMovie) || isFilterDrawerOpen;
 
   useEffect(() => {
-    const filteredMovies = filterMovies(movies, filter);
-    const sortedMovies = sortMovies(filteredMovies, sort);
-    setFilteredMovies(sortedMovies);
-  }, [movies, filter, sort]);
+    const handleScroll = () => {
+      if (isScrollLocked || isRestoringScrollRef.current) return;
+      saveCatalogScroll(catalogScrollKey, window.scrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [catalogScrollKey, isScrollLocked, saveCatalogScroll]);
+
+  // Restore scroll position on mount (e.g. returning from /config or reloading catalog)
+  useLayoutEffect(() => {
+    if (hasRestoredMountScrollRef.current) return;
+    if (movies.length === 0) return;
+
+    hasRestoredMountScrollRef.current = true;
+    const savedY = getCatalogScroll(catalogScrollKey);
+    if (savedY !== null && savedY > 0) {
+      isRestoringScrollRef.current = true;
+      window.scrollTo({ top: savedY, behavior: "instant" });
+      const rafId = requestAnimationFrame(() => {
+        window.scrollTo({ top: savedY, behavior: "instant" });
+        isRestoringScrollRef.current = false;
+      });
+      return () => {
+        cancelAnimationFrame(rafId);
+        isRestoringScrollRef.current = false;
+      };
+    }
+  }, [movies.length, catalogScrollKey, getCatalogScroll]);
+
+  // Keep scroll position intact when closing the movie modal (via Back button or Close button)
+  useEffect(() => {
+    const prevMovieId = prevMovieIdRef.current;
+    prevMovieIdRef.current = parsedUrl.movieId;
+
+    if (prevMovieId && !parsedUrl.movieId) {
+      openedMovieInAppRef.current = false;
+      const savedY = getCatalogScroll(catalogScrollKey);
+      if (savedY !== null && Math.abs(window.scrollY - savedY) > 2) {
+        isRestoringScrollRef.current = true;
+        const rafId = requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, behavior: "instant" });
+          isRestoringScrollRef.current = false;
+        });
+        return () => {
+          cancelAnimationFrame(rafId);
+          isRestoringScrollRef.current = false;
+        };
+      }
+    }
+  }, [parsedUrl.movieId, catalogScrollKey, getCatalogScroll, openedMovieInAppRef]);
+
+  const scrollToTopCleanly = useCallback(() => {
+    if (typeof window === "undefined") return;
+    isRestoringScrollRef.current = true;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        isRestoringScrollRef.current = false;
+      });
+    });
+  }, []);
+
+  const replaceUrlWithState = useCallback(
+    (nextFilter: Filter, nextSort: SortOption, shouldResetScroll = false) => {
+      const nextQuery = buildCatalogQueryString({
+        filter: nextFilter,
+        sort: nextSort,
+        movieId: movieIdRef.current,
+      });
+
+      if (isAnyDrawerOpenRef.current) {
+        // Update current overlay history entry so reloading preserves edits
+        if (typeof window !== "undefined") {
+          const nextUrl = `${window.location.pathname}${nextQuery}${window.location.hash}`;
+          window.history.replaceState(window.history.state, "", nextUrl);
+        }
+        return;
+      }
+
+      const currentQuery =
+        typeof window !== "undefined" ? window.location.search : "";
+      if (nextQuery !== currentQuery) {
+        pendingSyncQueryRef.current = nextQuery;
+        router.replace(`/${nextQuery}`, { scroll: shouldResetScroll });
+      }
+    },
+    [router]
+  );
+
+  const resetScrollForQuery = useCallback(
+    (nextFilter: Filter, nextSort: SortOption) => {
+      const nextScrollKey = buildCatalogQueryString({
+        filter: nextFilter,
+        sort: nextSort,
+      });
+      saveCatalogScroll(nextScrollKey, 0);
+
+      if (isAnyDrawerOpenRef.current) {
+        shouldResetScrollAfterDrawerRef.current = true;
+      }
+
+      scrollToTopCleanly();
+    },
+    [saveCatalogScroll, scrollToTopCleanly]
+  );
+
+  const handleFilterChange = useCallback(
+    (nextFilter: Filter) => {
+      const changed = !areFiltersEqual(filterRef.current, nextFilter);
+      filterRef.current = nextFilter;
+      setFilter(nextFilter);
+      if (changed) {
+        resetScrollForQuery(nextFilter, sortRef.current);
+      }
+      replaceUrlWithState(nextFilter, sortRef.current, changed);
+    },
+    [replaceUrlWithState, resetScrollForQuery]
+  );
+
+  const handleSortChange = useCallback(
+    (nextSort: SortOption) => {
+      const changed = sortRef.current !== nextSort;
+      sortRef.current = nextSort;
+      setSort(nextSort);
+      if (changed) {
+        resetScrollForQuery(filterRef.current, nextSort);
+      }
+      replaceUrlWithState(filterRef.current, nextSort, changed);
+    },
+    [replaceUrlWithState, resetScrollForQuery]
+  );
+
+  const handleFilterDrawerOpenChange = useCallback((isOpen: boolean) => {
+    if (isOpen && !isAnyDrawerOpenRef.current && typeof window !== "undefined") {
+      queryBeforeDrawerRef.current = window.location.search;
+    } else if (!isOpen) {
+      const expectedQuery = buildCatalogQueryString({
+        filter: filterRef.current,
+        sort: sortRef.current,
+        movieId: movieIdRef.current,
+      });
+      if (
+        queryBeforeDrawerRef.current !== null &&
+        expectedQuery !== queryBeforeDrawerRef.current
+      ) {
+        pendingSyncQueryRef.current = expectedQuery;
+      }
+    }
+    setIsFilterDrawerOpen(isOpen);
+  }, []);
+
+  const handleSortDrawerOpenChange = useCallback((isOpen: boolean) => {
+    if (isOpen && !isAnyDrawerOpenRef.current && typeof window !== "undefined") {
+      queryBeforeDrawerRef.current = window.location.search;
+    } else if (!isOpen) {
+      const expectedQuery = buildCatalogQueryString({
+        filter: filterRef.current,
+        sort: sortRef.current,
+        movieId: movieIdRef.current,
+      });
+      if (
+        queryBeforeDrawerRef.current !== null &&
+        expectedQuery !== queryBeforeDrawerRef.current
+      ) {
+        pendingSyncQueryRef.current = expectedQuery;
+      }
+    }
+    setIsSortDrawerOpen(isOpen);
+  }, []);
+
+  const handleDrawerPopped = useCallback(() => {
+    queryBeforeDrawerRef.current = null;
+    const shouldResetScroll = shouldResetScrollAfterDrawerRef.current;
+    shouldResetScrollAfterDrawerRef.current = false;
+
+    const expectedQuery = buildCatalogQueryString({
+      filter: filterRef.current,
+      sort: sortRef.current,
+      movieId: movieIdRef.current,
+    });
+    const currentQuery =
+      typeof window !== "undefined" ? window.location.search : "";
+
+    if (currentQuery !== expectedQuery) {
+      pendingSyncQueryRef.current = expectedQuery;
+      router.replace(`/${expectedQuery}`, { scroll: shouldResetScroll });
+    } else {
+      pendingSyncQueryRef.current = null;
+    }
+
+    if (shouldResetScroll) {
+      scrollToTopCleanly();
+    }
+  }, [router, scrollToTopCleanly]);
+
+  const handleSelectMovie = useCallback(
+    (movie: Movie) => {
+      saveCatalogScroll(catalogScrollKey, window.scrollY);
+      openedMovieInAppRef.current = true;
+      const href = buildCatalogHref({
+        filter: filterRef.current,
+        sort: sortRef.current,
+        movieId: movie.trello.id,
+      });
+      router.push(href, { scroll: false });
+    },
+    [catalogScrollKey, openedMovieInAppRef, router, saveCatalogScroll]
+  );
+
+  const handleCloseMovie = useCallback(() => {
+    if (openedMovieInAppRef.current) {
+      openedMovieInAppRef.current = false;
+      router.back();
+    } else {
+      const href = buildCatalogHref({
+        filter: filterRef.current,
+        sort: sortRef.current,
+        movieId: null,
+      });
+      router.replace(href, { scroll: false });
+    }
+  }, [openedMovieInAppRef, router]);
 
   return (
         <>
@@ -39,7 +358,7 @@ export default function MoviesList({
               return (
                 <div
                   key={movie.trello.id}
-                  onClick={() => setSelectedMovie(movie)} 
+                  onClick={() => handleSelectMovie(movie)} 
                   className="group relative aspect-[2/3] w-full bg-slate-900 rounded-md overflow-hidden border border-slate-800 hover:border-sky-500 transition-all duration-300 shadow-lg cursor-pointer"
                 >
                   {/* completed status indicator */}
@@ -119,18 +438,23 @@ export default function MoviesList({
             actors={moviesSummary.getActors()}
             years={moviesSummary.getYears()}
             decades={moviesSummary.getDecades()}
-            onChange={setFilter}
+            value={filter}
+            onChange={handleFilterChange}
+            onDrawerOpenChange={handleFilterDrawerOpenChange}
+            onDrawerPopped={handleDrawerPopped}
           />
           <SortComponent
             currentSort={sort}
-            onChange={setSort}
+            onChange={handleSortChange}
+            onDrawerOpenChange={handleSortDrawerOpenChange}
+            onDrawerPopped={handleDrawerPopped}
           />
 
           {/* modal */}
           {selectedMovie && (
             <MovieDetails
               selectedMovie={selectedMovie}
-              onClose={() => setSelectedMovie(null)}
+              onClose={handleCloseMovie}
             />
           )}
         </>

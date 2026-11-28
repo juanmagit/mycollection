@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { MapPin, X } from "lucide-react";
+import { useOverlayBack } from "../../hooks/use-overlay-back";
 
 interface ShelfLocationProps {
   location: {
@@ -12,6 +13,12 @@ interface ShelfLocationProps {
 
 export default function ShelfLocation({ location }: ShelfLocationProps) {
   const [isZoomed, setIsZoomed] = useState(false);
+
+  const handleCloseZoom = useCallback(() => {
+    setIsZoomed(false);
+  }, []);
+
+  useOverlayBack("shelf", isZoomed, handleCloseZoom);
 
   // Generate arrays for rows (1 to 9) and columns (1 to 3)
   const rows = Array.from({ length: 9 }, (_, i) => i + 1);

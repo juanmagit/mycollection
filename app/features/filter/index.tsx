@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Filter } from '../../types/types';
 import AutocompleteSelector from "../autocomplete";
 import { parseVoiceInput } from "./voiceParser";
 import VoiceOverlay from "./VoiceOverlay";
 import VoiceHelpModal from "./VoiceHelpModal";
+import { areFiltersEqual, EMPTY_FILTER } from "../../utils/url-state";
+import { useOverlayBack } from "../../hooks/use-overlay-back";
 
 export default function FilterComponent({
   genres,
@@ -11,33 +13,88 @@ export default function FilterComponent({
   actors,
   years = [],
   decades = [],
+  value = EMPTY_FILTER,
   onChange,
+  onDrawerOpenChange,
+  onDrawerPopped,
 }: {
   genres: string[],
   directors: string[],
   actors: string[],
   years?: string[],
   decades?: string[],
+  value?: Filter,
   onChange: (filter: Filter) => void,
+  onDrawerOpenChange?: (isOpen: boolean) => void,
+  onDrawerPopped?: () => void,
 }) {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [qualityFilter, setQualityFilter] = useState<string | null>(null);
-  const [searchTitle, setSearchTitle] = useState("");
-  const [showCompleted, setShowCompleted] = useState<boolean>(null);
-  const [showBroken, setShowBroken] = useState(false);
-  const [selectedGenre, setSelectedGenre] = useState<string>(null);
-  const [selectedDirector, setSelectedDirector] = useState<string>(null);
-  const [selectedActor, setSelectedActor] = useState<string>(null);
-  const [selectedYear, setSelectedYear] = useState<string>(null);
-  const [selectedDecade, setSelectedDecade] = useState<string>(null);
-  const [minRuntime, setMinRuntime] = useState<number | null>(null);
-  const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
+  const [qualityFilter, setQualityFilter] = useState<string | null>(value?.quality ?? null);
+  const [searchTitle, setSearchTitle] = useState(value?.title ?? "");
+  const [showCompleted, setShowCompleted] = useState<boolean | null>(value?.showCompleted ?? null);
+  const [showBroken, setShowBroken] = useState(Boolean(value?.showBroken));
+  const [selectedGenre, setSelectedGenre] = useState<string | null>(value?.genre ?? null);
+  const [selectedDirector, setSelectedDirector] = useState<string | null>(value?.director ?? null);
+  const [selectedActor, setSelectedActor] = useState<string | null>(value?.actor ?? null);
+  const [selectedYear, setSelectedYear] = useState<string | null>(value?.year ?? null);
+  const [selectedDecade, setSelectedDecade] = useState<string | null>(value?.decade ?? null);
+  const [minRuntime, setMinRuntime] = useState<number | null>(value?.minRuntime ?? null);
+  const [maxRuntime, setMaxRuntime] = useState<number | null>(value?.maxRuntime ?? null);
 
   // voice dictation states
   const [isListening, setIsListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [isVoiceHelpOpen, setIsVoiceHelpOpen] = useState(false);
+
+  const lastEmittedRef = useRef<Filter>(value ?? EMPTY_FILTER);
+  const prevContinuousRef = useRef({
+    title: value?.title ?? "",
+    minRuntime: value?.minRuntime ?? null,
+    maxRuntime: value?.maxRuntime ?? null,
+  });
+
+  const handleCloseFilterDrawer = useCallback(() => {
+    setIsFilterOpen(false);
+  }, []);
+
+  const handleCloseVoiceHelp = useCallback(() => {
+    setIsVoiceHelpOpen(false);
+  }, []);
+
+  useEffect(() => {
+    onDrawerOpenChange?.(isFilterOpen);
+  }, [isFilterOpen, onDrawerOpenChange]);
+
+  useOverlayBack("filters", isFilterOpen, handleCloseFilterDrawer, onDrawerPopped);
+  useOverlayBack("voice-help", isVoiceHelpOpen, handleCloseVoiceHelp);
+
+  // Sync external URL/prop changes into local state (e.g. Back/Forward navigation or clearing filters from nav)
+  useEffect(() => {
+    if (areFiltersEqual(value, lastEmittedRef.current)) {
+      return;
+    }
+
+    const next = value ?? EMPTY_FILTER;
+    lastEmittedRef.current = next;
+    prevContinuousRef.current = {
+      title: next.title ?? "",
+      minRuntime: next.minRuntime ?? null,
+      maxRuntime: next.maxRuntime ?? null,
+    };
+
+    setQualityFilter(next.quality ?? null);
+    setSearchTitle(next.title ?? "");
+    setShowCompleted(next.showCompleted ?? null);
+    setShowBroken(Boolean(next.showBroken));
+    setSelectedGenre(next.genre ?? null);
+    setSelectedDirector(next.director ?? null);
+    setSelectedActor(next.actor ?? null);
+    setSelectedYear(next.year ?? null);
+    setSelectedDecade(next.decade ?? null);
+    setMinRuntime(next.minRuntime ?? null);
+    setMaxRuntime(next.maxRuntime ?? null);
+  }, [value]);
 
   // automatically hide voice feedback after 4 seconds
   useEffect(() => {
@@ -61,21 +118,47 @@ export default function FilterComponent({
   }, [isFilterOpen, isVoiceHelpOpen]);
 
   useEffect(() => {
+    const nextFilter: Filter = {
+      quality: qualityFilter,
+      title: searchTitle?.trim() || "",
+      showCompleted,
+      showBroken,
+      genre: selectedGenre?.trim() || null,
+      director: selectedDirector?.trim() || null,
+      actor: selectedActor?.trim() || null,
+      year: selectedYear?.trim() || null,
+      decade: selectedDecade?.trim() || null,
+      minRuntime,
+      maxRuntime,
+    };
+
+    if (areFiltersEqual(nextFilter, lastEmittedRef.current)) {
+      return;
+    }
+
+    const continuousChanged =
+      prevContinuousRef.current.title !== searchTitle ||
+      prevContinuousRef.current.minRuntime !== minRuntime ||
+      prevContinuousRef.current.maxRuntime !== maxRuntime;
+
+    prevContinuousRef.current = {
+      title: searchTitle,
+      minRuntime,
+      maxRuntime,
+    };
+
+    const delay = continuousChanged ? 250 : 0;
+
+    if (delay === 0) {
+      lastEmittedRef.current = nextFilter;
+      onChange(nextFilter);
+      return;
+    }
+
     const handler = setTimeout(() => {
-      onChange({
-        quality: qualityFilter,
-        title: searchTitle?.trim(),
-        showCompleted: showCompleted,
-        showBroken: showBroken,
-        genre: selectedGenre?.trim(),
-        director: selectedDirector?.trim(),
-        actor: selectedActor?.trim(),
-        year: selectedYear?.trim(),
-        decade: selectedDecade?.trim(),
-        minRuntime,
-        maxRuntime,
-      });
-    }, 300);
+      lastEmittedRef.current = nextFilter;
+      onChange(nextFilter);
+    }, delay);
 
     return () => {
       clearTimeout(handler);
