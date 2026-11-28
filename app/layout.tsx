@@ -1,4 +1,6 @@
 import "./globals.css";
+import { CollectionProvider } from "./context/collection-context";
+import AppShell from "./components/app-shell";
 
 export const metadata = {
   title: 'MyCollection',
@@ -8,7 +10,11 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <CollectionProvider>
+          <AppShell>{children}</AppShell>
+        </CollectionProvider>
+      </body>
     </html>
   )
 }

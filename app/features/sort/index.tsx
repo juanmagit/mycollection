@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useOverlayBack } from "../../hooks/use-overlay-back";
 
 export enum SortOption {
   TITLE_ASC = 'title-asc',
@@ -11,11 +12,25 @@ export enum SortOption {
 export default function SortComponent({
   currentSort,
   onChange,
+  onDrawerOpenChange,
+  onDrawerPopped,
 }: {
   currentSort: SortOption;
   onChange: (sort: SortOption) => void;
+  onDrawerOpenChange?: (isOpen: boolean) => void;
+  onDrawerPopped?: () => void;
 }) {
   const [isSortOpen, setIsSortOpen] = useState(false);
+
+  const handleCloseSort = useCallback(() => {
+    setIsSortOpen(false);
+  }, []);
+
+  useEffect(() => {
+    onDrawerOpenChange?.(isSortOpen);
+  }, [isSortOpen, onDrawerOpenChange]);
+
+  useOverlayBack("sort", isSortOpen, handleCloseSort, onDrawerPopped);
 
   const options = [
     { id: SortOption.TITLE_ASC, label: 'Título (A-Z)', icon: '🔤' },
