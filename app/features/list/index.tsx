@@ -17,6 +17,7 @@ import SortComponent, { SortOption } from "../sort";
 import { filterMovies, sortMovies } from "../../utils";
 import { MoviesSummary } from "../../utils/movies-summary";
 import Suggestions from "../suggestions";
+import ActiveFiltersSummary from "./active-filters-summary";
 import { useCollection } from "../../context/collection-context";
 import {
   areFiltersEqual,
@@ -348,8 +349,14 @@ export default function MoviesList({
 
   return (
         <>
-          <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold text-white">🎬 Mi Catálogo ({filteredMovies.length})</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="text-2xl font-bold text-white shrink-0">🎬 Mi Catálogo ({filteredMovies.length})</h1>
+            <ActiveFiltersSummary
+              filter={filter}
+              sort={sort}
+              onChangeFilter={handleFilterChange}
+              onChangeSort={handleSortChange}
+            />
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2 mt-8">
             {filteredMovies.map(movie => {
