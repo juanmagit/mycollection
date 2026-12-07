@@ -78,6 +78,7 @@ export interface TMDBMovieDetails {
   cast: string[];
   country_code: string[];
   belongs_to_collection: TMDBCollectionSummary | null;
+  videoKey?: string;
 }
 
 export interface TMDBPerson {

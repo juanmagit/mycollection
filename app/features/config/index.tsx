@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff, Zap, RefreshCw, Trash2, AlertTriangle, X, Film, ExternalLink } from "lucide-react";
 import { Movie, TMDBMovie, ApiConfig, TrelloLabel, TrelloCard } from "../../types/types";
 import { getCards, getListData } from "../../api/trello";
-import { getGenresObject, getMovieData, getMovieDetails, getTrailerKey } from "../../api/tmdb";
+import { getGenresObject, getMovieData, getMovieDetails } from "../../api/tmdb";
 import { ConfigStore } from "./config-store";
 import { tmdbStringDateToMovieDate } from "../../utils";
 
@@ -100,16 +100,22 @@ export default function Configuration({
   const fetchTMDBMovieData = async (
     trelloCard: TrelloCard,
     genres: Record<number, string>,
-    onProgressStep: () => void = () => setFinished(prev => prev + 1 / 3)
+    onProgressStep: () => void = () => setFinished(prev => prev + 1 / 2)
   ): Promise<Movie> => {
     const { trelloTitle, trelloYear } = parseTrelloName(trelloCard.name);
     const movieData = (await getMovieData(trelloTitle, trelloYear) ?? {} as TMDBMovie);
     onProgressStep();
 
-    const videoKey = await getTrailerKey(movieData.id);
-    onProgressStep();
-
-    const movieDetails = await getMovieDetails(movieData.id);
+    const movieDetails = movieData.id
+      ? await getMovieDetails(movieData.id)
+      : {
+          runtime: 0,
+          director: undefined,
+          cast: [],
+          country_code: [],
+          belongs_to_collection: null,
+          videoKey: undefined,
+        };
     onProgressStep();
 
     const { labels, location } = extractLocation(trelloCard.labels);
@@ -128,7 +134,7 @@ export default function Configuration({
         id: movieData.id,
         adult: movieData.adult,
         backdrop_path: movieData.backdrop_path,
-        genres: movieData.genre_ids.map(id => genres[id]),
+        genres: movieData.genre_ids?.map(id => genres[id]) ?? [],
         original_language: movieData.original_language,
         original_title: movieData.original_title,
         overview: movieData.overview,
@@ -139,7 +145,7 @@ export default function Configuration({
         video: movieData.video,
         vote_average: movieData.vote_average,
         vote_count: movieData.vote_count,
-        videoKey: videoKey,
+        videoKey: movieDetails.videoKey,
         runtime: movieDetails.runtime,
         director: movieDetails.director,
         cast: movieDetails.cast,

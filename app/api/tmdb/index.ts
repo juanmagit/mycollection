@@ -37,13 +37,60 @@ export const getMovieData = async (title: string, year?: string): Promise<TMDBMo
   return { ...rawMovie, id: String(rawMovie.id) };
 };
 
+const selectBestTrailerKey = (
+  videos: any[] = [],
+  tmdbLanguage?: string
+): string | undefined => {
+  const youtubeVideos = videos.filter((v) => v?.site === "YouTube" && v?.key);
+  if (youtubeVideos.length === 0) return undefined;
+
+  const preferredLang = tmdbLanguage
+    ? tmdbLanguage.split("-")[0].toLowerCase()
+    : "";
+
+  const pickFrom = (candidates: any[]) => {
+    if (candidates.length === 0) return undefined;
+
+    if (preferredLang) {
+      const preferred =
+        candidates.find(
+          (v) => v.iso_639_1?.toLowerCase() === preferredLang && v.official
+        ) ||
+        candidates.find((v) => v.iso_639_1?.toLowerCase() === preferredLang);
+      if (preferred) return preferred.key;
+    }
+
+    const english =
+      candidates.find((v) => v.iso_639_1?.toLowerCase() === "en" && v.official) ||
+      candidates.find((v) => v.iso_639_1?.toLowerCase() === "en");
+    if (english) return english.key;
+
+    return candidates[0].key;
+  };
+
+  const trailers = youtubeVideos.filter((v) => v.type === "Trailer");
+  const trailerKey = pickFrom(trailers);
+  if (trailerKey) return trailerKey;
+
+  const teasers = youtubeVideos.filter((v) => v.type === "Teaser");
+  return pickFrom(teasers);
+};
+
 export const getMovieDetails = async (id: string): Promise<TMDBMovieDetails> => {
   const config = ConfigStore.getInstance().getApiConfig();
   const langParam = config.tmdbLanguage
     ? `&language=${encodeURIComponent(config.tmdbLanguage)}`
     : "";
+
+  const preferredVideoLang = config.tmdbLanguage
+    ? config.tmdbLanguage.split("-")[0].toLowerCase()
+    : "";
+  const videoLanguages = Array.from(
+    new Set([preferredVideoLang, "en", "null"].filter(Boolean))
+  ).join(",");
+
   const res = await FetchQueue.getInstance().fetch(
-    `https://api.themoviedb.org/3/movie/${id}?api_key=${config.tmdbApiKey}${langParam}&append_to_response=credits`
+    `https://api.themoviedb.org/3/movie/${id}?api_key=${config.tmdbApiKey}${langParam}&append_to_response=credits,videos&include_video_language=${encodeURIComponent(videoLanguages)}`
   );
   const data = await res.json();
 
@@ -63,6 +110,7 @@ export const getMovieDetails = async (id: string): Promise<TMDBMovieDetails> => 
     cast: data.credits?.cast?.slice(0, 5).map((actor: any) => actor.name),
     country_code: data.production_countries?.map(c => c.iso_3166_1) ?? [],
     belongs_to_collection,
+    videoKey: selectBestTrailerKey(data.videos?.results, config.tmdbLanguage),
   };
 };
 
@@ -129,16 +177,6 @@ export const getCollectionDetails = async (
     })),
   };
 };
-
-export const getTrailerKey = async (id: string): Promise<string> => {
-  const res = await FetchQueue.getInstance().fetch(`https://api.themoviedb.org/3/movie/${id}/videos?api_key=${ConfigStore.getInstance().getApiConfig().tmdbApiKey}`)
-  const data = await res.json();
-
-  const trailer = data.results?.find((v: any) => v.type === "Trailer" && v.site === "YouTube");
-  if (trailer) {
-    return trailer.key;
-  }
-}
 
 export const getDiscoverMovies = async (extraQuery: string, page = 1): Promise<{ results: TMDBMovie[]; totalPages: number }> => {
   const res = await FetchQueue.getInstance().fetch(`https://api.themoviedb.org/3/discover/movie?api_key=${ConfigStore.getInstance().getApiConfig().tmdbApiKey}&language=${ConfigStore.getInstance().getApiConfig().tmdbLanguage}&sort_by=popularity.desc&vote_count.gte=100${extraQuery}&page=${page}`);
