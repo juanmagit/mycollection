@@ -9,7 +9,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { isReady, lastCatalogHref } = useCollection();
 
   const isConfigRoute = pathname === "/config" || pathname.startsWith("/config/");
-  const isCatalogRoute = !isConfigRoute;
+  const isStatsRoute = pathname === "/stats" || pathname.startsWith("/stats/");
+  const isCatalogRoute = !isConfigRoute && !isStatsRoute;
 
   if (!isReady) {
     return <LoadingSkeleton />;
@@ -17,11 +18,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <main style={{ padding: "20px", fontFamily: "sans-serif" }}>
-      <nav className="flex gap-4 border-b border-slate-800 mb-8">
+      <nav className="flex gap-2 sm:gap-4 border-b border-slate-800 mb-8 overflow-x-auto whitespace-nowrap">
         <Link
-          href={isConfigRoute ? lastCatalogHref : "/"}
-          scroll={!isConfigRoute}
-          className={`pb-2 px-4 font-medium transition-all ${
+          href={!isCatalogRoute ? lastCatalogHref : "/"}
+          scroll={isCatalogRoute}
+          className={`pb-2 px-3 sm:px-4 font-medium transition-all ${
             isCatalogRoute
               ? "border-b-2 border-sky-500 text-sky-500"
               : "text-slate-500 hover:text-slate-300"
@@ -30,8 +31,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           📺 Mi Colección
         </Link>
         <Link
+          href="/stats"
+          className={`pb-2 px-3 sm:px-4 font-medium transition-all ${
+            isStatsRoute
+              ? "border-b-2 border-sky-500 text-sky-500"
+              : "text-slate-500 hover:text-slate-300"
+          }`}
+        >
+          📊 Estadísticas
+        </Link>
+        <Link
           href="/config"
-          className={`pb-2 px-4 font-medium transition-all ${
+          className={`pb-2 px-3 sm:px-4 font-medium transition-all ${
             isConfigRoute
               ? "border-b-2 border-sky-500 text-sky-500"
               : "text-slate-500 hover:text-slate-300"
