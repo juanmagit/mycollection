@@ -438,7 +438,7 @@ export default function MoviesList({
                     </div>
 
                     {movie.trello.desc && (
-                      <p className="text-[1}">
+                      <p className="text-[10px] text-sky-300 leading-snug line-clamp-2 mb-1.5">
                         {movie.trello.desc}
                       </p>
                     )}
