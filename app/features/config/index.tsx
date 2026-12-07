@@ -124,6 +124,7 @@ export default function Configuration({
       trello: {
         id: trelloCard.id,
         title: trelloTitle,
+        year: trelloYear,
         desc: trelloCard.desc,
         url: trelloCard.shortUrl,
         labels,
@@ -243,18 +244,58 @@ export default function Configuration({
         existingMoviesList.map(m => [m.trello.id, m])
       );
 
-      // Find new cards
-      const newCards = trelloCards.filter(card => !existingMap.has(card.id));
+      // Detect cards that need TMDB fetch: new, missing TMDB data (broken), or changed title/[YEAR]
+      const cardsToFetch: TrelloCard[] = [];
+      let newCount = 0;
+      let brokenRetryCount = 0;
+      let changedMetaCount = 0;
+
+      for (const card of trelloCards) {
+        const existing = existingMap.get(card.id);
+        if (!existing) {
+          cardsToFetch.push(card);
+          newCount++;
+          continue;
+        }
+
+        const isBroken = !existing.tmdb?.id || !existing.tmdb?.title;
+        if (isBroken) {
+          cardsToFetch.push(card);
+          brokenRetryCount++;
+          continue;
+        }
+
+        const { trelloTitle, trelloYear } = parseTrelloName(card.name);
+        const titleChanged = existing.trello.title !== trelloTitle;
+        const yearChanged =
+          existing.trello.year !== undefined
+            ? existing.trello.year !== trelloYear
+            : Boolean(
+                trelloYear &&
+                  existing.tmdb?.release_date?.year !== parseInt(trelloYear, 10)
+              );
+
+        if (titleChanged || yearChanged) {
+          cardsToFetch.push(card);
+          changedMetaCount++;
+        }
+      }
+
       const errors: Array<{ trelloTitle: string; trelloYear: string | null; errorMessage: string }> = [];
 
       const newlyFetchedMap = new Map<string, Movie>();
 
-      if (newCards.length > 0) {
-        setTotal(newCards.length);
-        setStatusMessage(`Detectadas ${newCards.length} películas nuevas. Consultando TMDB...`);
+      if (cardsToFetch.length > 0) {
+        const summaryParts: string[] = [];
+        if (newCount > 0) summaryParts.push(`${newCount} ${newCount === 1 ? 'nueva' : 'nuevas'}`);
+        if (brokenRetryCount > 0) summaryParts.push(`${brokenRetryCount} sin datos TMDB`);
+        if (changedMetaCount > 0) summaryParts.push(`${changedMetaCount} ${changedMetaCount === 1 ? 'modificada' : 'modificadas'}`);
+
+        setTotal(cardsToFetch.length);
+        setStatusMessage(`Consultando TMDB (${summaryParts.join(', ')})...`);
         const genres = await getGenresObject();
 
-        await Promise.all(newCards.map(async trelloCard => {
+        await Promise.all(cardsToFetch.map(async trelloCard => {
           const { trelloTitle, trelloYear } = parseTrelloName(trelloCard.name);
           try {
             const movie = await fetchTMDBMovieData(trelloCard, genres);
@@ -270,7 +311,7 @@ export default function Configuration({
           }
         }));
       } else {
-        setStatusMessage('No hay películas nuevas. Actualizando metadatos de Trello...');
+        setStatusMessage('Sin cambios en TMDB. Actualizando metadatos de Trello...');
       }
 
       // Re-construct the full movies list in Trello's order
@@ -282,12 +323,13 @@ export default function Configuration({
         if (existingMap.has(trelloCard.id)) {
           const existing = existingMap.get(trelloCard.id)!;
           const { labels, location } = extractLocation(trelloCard.labels);
-          const { trelloTitle } = parseTrelloName(trelloCard.name);
+          const { trelloTitle, trelloYear } = parseTrelloName(trelloCard.name);
           return {
             ...existing,
             trello: {
               ...existing.trello,
               title: trelloTitle,
+              year: trelloYear,
               desc: trelloCard.desc,
               url: trelloCard.shortUrl,
               labels,
@@ -301,7 +343,7 @@ export default function Configuration({
       }).filter((movie): movie is Movie => !!movie);
 
       if (errors.length > 0) {
-        alert('Hubo errores al procesar películas nuevas:\n' + errors.map(error => `${error.trelloTitle} (${error.trelloYear}) Error: ${error.errorMessage}`).join('\n'));
+        alert('Hubo errores al procesar algunas películas:\n' + errors.map(error => `${error.trelloTitle} (${error.trelloYear}) Error: ${error.errorMessage}`).join('\n'));
       }
 
       setMovies(finalMovies);
@@ -484,7 +526,7 @@ export default function Configuration({
             )}
             {total > 0 && (
               <p className="text-[10px] text-slate-500 mt-1.5 text-center font-mono">
-                Procesando: {Math.floor(finished)} de {total} películas nuevas en TMDB
+                Procesando: {Math.floor(finished)} de {total} películas en TMDB
               </p>
             )}
           </div>
@@ -510,7 +552,7 @@ export default function Configuration({
         )}
 
         <p className="text-[10px] text-slate-500 mt-2 text-center italic">
-          <strong>Rápida:</strong> Solo consulta TMDB para películas nuevas. <strong>Completa:</strong> Reconsulta todas en TMDB.
+          <strong>Rápida:</strong> Consulta TMDB solo para películas nuevas, rotas o con título/año modificado. <strong>Completa:</strong> Reconsulta todas en TMDB.
         </p>
 
         <button 

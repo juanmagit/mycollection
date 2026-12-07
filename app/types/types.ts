@@ -97,6 +97,7 @@ export interface Movie {
   trello: {
     id: string;
     title: string;
+    year?: string | null;
     desc: string;
     url: string;
     labels: string[];
