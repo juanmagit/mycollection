@@ -111,7 +111,7 @@ export default function VoiceHelpModal({ isOpen, onClose }: VoiceHelpModalProps)
               <h4 className="font-bold text-amber-400 flex items-center gap-1.5">
                 <span>📺</span> Calidad
               </h4>
-              <p className="text-[11px] text-slate-400">Di <code className="text-amber-300 font-bold">"4k"</code> o <code className="text-amber-300 font-bold">"full hd"</code>.</p>
+              <p className="text-[11px] text-slate-400">Di <code className="text-amber-300 font-bold">"4k"</code>, <code className="text-amber-300 font-bold">"full hd"</code> o <code className="text-amber-300 font-bold">"dvd"</code>.</p>
             </div>
             <div className="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 space-y-1.5">
               <h4 className="font-bold text-rose-400 flex items-center gap-1.5">

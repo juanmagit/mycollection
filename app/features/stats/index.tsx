@@ -416,7 +416,7 @@ export default function CollectionStatsDashboard({
               </div>
             </div>
 
-            {/* Formato / Calidad (4K vs FullHD) */}
+            {/* Formato / Calidad (4K vs FullHD vs DVD) */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-5">
@@ -428,7 +428,7 @@ export default function CollectionStatsDashboard({
                       Formato y Calidad
                     </h2>
                     <p className="text-[11px] text-slate-500">
-                      Distribución de ediciones 4K UHD y FullHD Blu-ray
+                      Distribución de ediciones 4K UHD, FullHD Blu-ray y DVD
                     </p>
                   </div>
                 </div>
@@ -449,6 +449,13 @@ export default function CollectionStatsDashboard({
                       title={`FullHD: ${stats.quality.fullHd} (${stats.quality.fullHdPercentage}%)`}
                     />
                   )}
+                  {stats.quality.dvd > 0 && (
+                    <div
+                      className="h-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-500"
+                      style={{ width: `${stats.quality.dvdPercentage}%` }}
+                      title={`DVD: ${stats.quality.dvd} (${stats.quality.dvdPercentage}%)`}
+                    />
+                  )}
                   {stats.quality.other > 0 && (
                     <div
                       className="h-full bg-slate-700 transition-all duration-500"
@@ -459,7 +466,13 @@ export default function CollectionStatsDashboard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div
+                className={`grid gap-3 ${
+                  stats.quality.other > 0
+                    ? "grid-cols-2"
+                    : "grid-cols-1 sm:grid-cols-3"
+                }`}
+              >
                 <Link
                   href={makeFilterHref({ quality: "4K" })}
                   className="p-3.5 rounded-xl bg-slate-950/70 border border-amber-500/25 hover:border-amber-400/60 transition-all group"
@@ -502,19 +515,42 @@ export default function CollectionStatsDashboard({
                   </p>
                 </Link>
 
-                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                <Link
+                  href={makeFilterHref({ quality: "DVD" })}
+                  className="p-3.5 rounded-xl bg-slate-950/70 border border-purple-500/25 hover:border-purple-400/60 transition-all group"
+                >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-slate-700 text-slate-200">
-                      Otros
+                    <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-gradient-to-b from-purple-500 to-purple-700 text-white">
+                      DVD
                     </span>
+                    <Disc3
+                      size={13}
+                      className="text-purple-400 opacity-70 group-hover:opacity-100"
+                    />
                   </div>
-                  <p className="text-2xl font-black text-slate-200 mt-2 font-mono">
-                    {stats.quality.other}
+                  <p className="text-2xl font-black text-white mt-2 font-mono">
+                    {stats.quality.dvd}
                   </p>
-                  <p className="text-[11px] text-slate-500 font-semibold">
-                    {stats.quality.otherPercentage}% sin etiqueta
+                  <p className="text-[11px] text-purple-400/90 font-semibold">
+                    {stats.quality.dvdPercentage}% del total
                   </p>
-                </div>
+                </Link>
+
+                {stats.quality.other > 0 && (
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-slate-700 text-slate-200">
+                        Otros
+                      </span>
+                    </div>
+                    <p className="text-2xl font-black text-slate-200 mt-2 font-mono">
+                      {stats.quality.other}
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-semibold">
+                      {stats.quality.otherPercentage}% sin etiqueta
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

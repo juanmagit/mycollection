@@ -66,9 +66,11 @@ export interface CollectionStats {
   quality: {
     uhd4k: number;
     fullHd: number;
+    dvd: number;
     other: number;
     uhd4kPercentage: number;
     fullHdPercentage: number;
+    dvdPercentage: number;
     otherPercentage: number;
   };
   decades: DecadeStatItem[];
@@ -165,6 +167,7 @@ export const computeCollectionStats = (movies: Movie[]): CollectionStats => {
 
   let uhd4k = 0;
   let fullHd = 0;
+  let dvd = 0;
   let otherQuality = 0;
 
   let locatedCount = 0;
@@ -204,10 +207,13 @@ export const computeCollectionStats = (movies: Movie[]): CollectionStats => {
     // Quality
     const is4k = hasQualityLabel(movie, "4k");
     const isFullHd = !is4k && hasQualityLabel(movie, "fullhd");
+    const isDvd = !is4k && !isFullHd && hasQualityLabel(movie, "dvd");
     if (is4k) {
       uhd4k++;
     } else if (isFullHd) {
       fullHd++;
+    } else if (isDvd) {
+      dvd++;
     } else {
       otherQuality++;
     }
@@ -491,9 +497,11 @@ export const computeCollectionStats = (movies: Movie[]): CollectionStats => {
     quality: {
       uhd4k,
       fullHd,
+      dvd,
       other: otherQuality,
       uhd4kPercentage: pct(uhd4k, totalMovies),
       fullHdPercentage: pct(fullHd, totalMovies),
+      dvdPercentage: pct(dvd, totalMovies),
       otherPercentage: pct(otherQuality, totalMovies),
     },
     decades,
