@@ -1,6 +1,6 @@
 "use client";
 import { Filter, Movie } from "../../types/types";
-import { TMDB_IMAGE_BASE, POSTER_SIZE } from "../../config";
+import MoviePoster from "../../components/movie-poster";
 import {
   useCallback,
   useEffect,
@@ -408,14 +408,19 @@ export default function MoviesList({
                   </div>
 
                   {/* poster image (It gets dark when hovering) */}
-                  <img
-                    src={movie.tmdb.poster_path ? `${TMDB_IMAGE_BASE}${POSTER_SIZE}${movie.tmdb.poster_path}` : "https://via.placeholder.com/342x513?text=Sin+Poster"}
-                    alt={movie.tmdb.title}
+                  <MoviePoster
+                    posterPath={movie.tmdb?.poster_path}
+                    title={movie.tmdb?.title || movie.trello.title}
                     className="w-full h-full object-cover group-hover:opacity-30 transition-opacity duration-300"
                   />
 
                   {/* labels */}
                   <div className="absolute top-2 left-2 flex flex-wrap gap-1 z-10">
+                    {!movie.tmdb?.title && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/90 text-slate-950 text-[9px] font-black uppercase tracking-wider shadow">
+                        Sin TMDB
+                      </span>
+                    )}
                     {movie.trello.labels?.map(tag => (
                       <Badge key={tag} type={tag as BadgeType}>{tag}</Badge>
                     ))}
@@ -425,27 +430,29 @@ export default function MoviesList({
                   <div className="absolute inset-0 p-3 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black via-black/80 to-transparent">                
                     {/* title and year */}
                     <h4 className="text-[11px] font-bold text-white leading-tight mb-0.5">
-                      {movie.tmdb.title ?? movie.trello.title}
+                      {movie.tmdb?.title || movie.trello.title}
                     </h4>
                     
                     <div className="flex items-center gap-2 mb-2">
-                      <p className="text-[9px] text-sky-400 font-semibold">
-                        {movie.tmdb.release_date?.year}
-                      </p>
+                      {movie.tmdb?.release_date?.year && (
+                        <p className="text-[9px] text-sky-400 font-semibold">
+                          {movie.tmdb.release_date.year}
+                        </p>
+                      )}
                       <span className={`text-[8px] font-black uppercase tracking-tighter ${isCompleted ? 'text-emerald-400' : 'text-slate-500'}`}>
                         • {isCompleted ? 'Completada' : 'Pendiente'}
                       </span>
                     </div>
 
                     {movie.trello.desc && (
-                      <p className="text-[1}">
+                      <p className="text-[10px] text-sky-300 leading-snug line-clamp-2 mb-1.5">
                         {movie.trello.desc}
                       </p>
                     )}
 
                     {/* overview (Limited to 4 lines to prevent overflow) */}
                     <p className="text-[10px] text-slate-300 leading-relaxed line-clamp-3 mb-3 italic">
-                      {movie.tmdb.overview || "Sin sinopsis disponible."}
+                      {movie.tmdb?.overview || "Sin sinopsis disponible."}
                     </p>
                     <span className="text-[9px] bg-sky-600 text-white text-center py-1 rounded font-bold">
                       Ver detalles

@@ -1,5 +1,6 @@
 const BASE_PATH = "/mycollection";
-const APP_CACHE = "mycollection-app-v1";
+const CACHE_VERSION = "__BUILD_ID__";
+const APP_CACHE = `mycollection-app-${CACHE_VERSION}`;
 const IMAGE_CACHE = "mycollection-images-v1";
 const MAX_CACHED_IMAGES = 600;
 
@@ -20,20 +21,17 @@ const PRECACHE_URLS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(APP_CACHE)
-      .then((cache) =>
-        Promise.allSettled(
-          PRECACHE_URLS.map((url) =>
-            fetch(url, { cache: "no-cache" }).then((response) => {
-              if (response.ok) {
-                return cache.put(url, response);
-              }
-            })
-          )
+    caches.open(APP_CACHE).then((cache) =>
+      Promise.allSettled(
+        PRECACHE_URLS.map((url) =>
+          fetch(url, { cache: "no-cache" }).then((response) => {
+            if (response.ok) {
+              return cache.put(url, response);
+            }
+          })
         )
       )
-      .then(() => self.skipWaiting())
+    )
   );
 });
 

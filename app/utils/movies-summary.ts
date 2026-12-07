@@ -12,8 +12,8 @@ export class MoviesSummary {
   constructor(movies: Movie[] = []) {
     // genres
     const genres = movies.reduce((acc, movie) => {
-      movie.tmdb.genres?.forEach(genre => {
-        acc.add(genre);
+      movie.tmdb?.genres?.forEach(genre => {
+        if (genre) acc.add(genre);
       });
       return acc;
     }, new Set<string>());
@@ -22,7 +22,7 @@ export class MoviesSummary {
 
     // directors
     const directors = movies.reduce((acc, movie) => {
-      if (movie.tmdb.director) {
+      if (movie.tmdb?.director) {
         acc.add(movie.tmdb.director);
       }
       return acc;
@@ -32,8 +32,8 @@ export class MoviesSummary {
 
     // actors
     const actors = movies.reduce((acc, movie) => {
-      movie.tmdb.cast?.forEach(actor => {
-        acc.add(actor);
+      movie.tmdb?.cast?.forEach(actor => {
+        if (actor) acc.add(actor);
       });
       return acc;
     }, new Set<string>());
@@ -42,7 +42,7 @@ export class MoviesSummary {
 
     // years
     const years = movies.reduce((acc, movie) => {
-      const year = movie.tmdb.release_date?.year;
+      const year = movie.tmdb?.release_date?.year;
       if (year !== null && year !== undefined) {
         acc.add(String(year));
       }
@@ -53,7 +53,7 @@ export class MoviesSummary {
 
     // decades
     const decades = movies.reduce((acc, movie) => {
-      const decade = movie.tmdb.release_date?.decade;
+      const decade = movie.tmdb?.release_date?.decade;
       if (decade !== null && decade !== undefined) {
         acc.add(String(decade));
       }
@@ -64,7 +64,7 @@ export class MoviesSummary {
 
     // countries
     const countries = movies.reduce((acc, movie) => {
-      movie.tmdb.country_code?.forEach(code => {
+      movie.tmdb?.country_code?.forEach(code => {
         if (code) acc.add(code);
       });
       return acc;

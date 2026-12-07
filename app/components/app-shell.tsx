@@ -51,7 +51,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div style={{ fontFamily: "sans-serif" }}>
-      <PwaServiceWorkerRegistration />
       <header
         className={`sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 transition-shadow duration-200 ${
           hasHeaderShadow ? "shadow-lg shadow-black/40" : ""
@@ -147,6 +146,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </div>
+        <PwaServiceWorkerRegistration />
         <OfflineBanner />
       </header>
 

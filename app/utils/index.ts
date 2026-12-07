@@ -58,84 +58,96 @@ export const filterMovies = (movies: Movie[], filter: Filter): Movie[] => {
     if (!filter) return true;
 
     if (filter.showBroken) {
-      return !movie.tmdb.title;
+      return !movie.tmdb?.title;
     }
 
     let completedMatch = true;
     if (filter.showCompleted === true) {
-      completedMatch = movie.trello.completed === true;
+      completedMatch = movie.trello?.completed === true;
     }
 
     let notCompletedMatch = true;
     if (filter.showCompleted === false) {
-      notCompletedMatch = movie.trello.completed === false;
+      notCompletedMatch = movie.trello?.completed === false;
     }
 
     let qualityMatch = true;
     if (filter.quality) {
-      qualityMatch = movie.trello.labels?.some(tag => 
-        tag.toLowerCase().includes(filter.quality?.toLowerCase())
+      qualityMatch = Boolean(
+        movie.trello?.labels?.some(tag =>
+          tag?.toLowerCase().includes(filter.quality?.toLowerCase())
+        )
       );
     }
 
     let titleMatch = true;
     if (filter.title) {
-      titleMatch = normalizeText(movie.tmdb.title)?.includes(normalizeText(filter.title)) ||
-        normalizeText(movie.tmdb.original_title)?.includes(normalizeText(filter.title));
+      const normalizedQuery = normalizeText(filter.title);
+      titleMatch = Boolean(
+        normalizeText(movie.tmdb?.title)?.includes(normalizedQuery) ||
+        normalizeText(movie.tmdb?.original_title)?.includes(normalizedQuery) ||
+        normalizeText(movie.trello?.title)?.includes(normalizedQuery)
+      );
     }
 
     let genreMatch = true;
     if (filter.genre) {
       const normalizedGenre = normalizeText(filter.genre);
-      genreMatch = movie.tmdb.genres?.some(genre => 
-        normalizeText(genre).includes(normalizedGenre)
+      genreMatch = Boolean(
+        movie.tmdb?.genres?.some(genre =>
+          normalizeText(genre)?.includes(normalizedGenre)
+        )
       );
     }
 
     let directorMatch = true;
     if (filter.director) {
-      directorMatch = normalizeText(movie.tmdb.director)?.includes(normalizeText(filter.director));
+      directorMatch = Boolean(
+        normalizeText(movie.tmdb?.director)?.includes(normalizeText(filter.director))
+      );
     }
 
     let actorMatch = true;
     if (filter.actor) {
       const normalizedActor = normalizeText(filter.actor);
-      actorMatch = movie.tmdb.cast?.some(actor => 
-        normalizeText(actor)?.includes(normalizedActor)
+      actorMatch = Boolean(
+        movie.tmdb?.cast?.some(actor =>
+          normalizeText(actor)?.includes(normalizedActor)
+        )
       );
     }
 
     let yearMatch = true;
     if (filter.year) {
-      yearMatch = movie.tmdb.release_date?.year === parseInt(filter.year, 10);
+      yearMatch = movie.tmdb?.release_date?.year === parseInt(filter.year, 10);
     }
 
     let decadeMatch = true;
     if (filter.decade) {
-      decadeMatch = movie.tmdb.release_date?.decade === parseInt(filter.decade, 10);
+      decadeMatch = movie.tmdb?.release_date?.decade === parseInt(filter.decade, 10);
     }
 
     let countryMatch = true;
     if (filter.country) {
       const targetCountry = filter.country.trim().toUpperCase();
       countryMatch = Boolean(
-        movie.tmdb.country_code?.some(
+        movie.tmdb?.country_code?.some(
           (code) => code?.toUpperCase() === targetCountry
         )
       );
     }
 
     let runtimeMatch = true;
-    const runtime = movie.tmdb.runtime;
+    const runtime = movie.tmdb?.runtime;
 
     if (filter.minRuntime !== undefined && filter.minRuntime !== null) {
-      if (isNaN(runtime) || runtime < filter.minRuntime) {
+      if (typeof runtime !== "number" || isNaN(runtime) || runtime < filter.minRuntime) {
         runtimeMatch = false;
       }
     }
 
     if (filter.maxRuntime !== undefined && filter.maxRuntime !== null) {
-      if (isNaN(runtime) || runtime > filter.maxRuntime) {
+      if (typeof runtime !== "number" || isNaN(runtime) || runtime > filter.maxRuntime) {
         runtimeMatch = false;
       }
     }
@@ -150,40 +162,40 @@ export const sortMovies = (movies: Movie[], sort: SortOption): Movie[] => {
   switch (sort) {
     case SortOption.TITLE_ASC:
       sortedMovies.sort((a, b) => {
-        const titleA = normalizeText(a.tmdb.title) || "";
-        const titleB = normalizeText(b.tmdb.title) || "";
+        const titleA = normalizeText(a.tmdb?.title || a.trello?.title) || "";
+        const titleB = normalizeText(b.tmdb?.title || b.trello?.title) || "";
         return titleA.localeCompare(titleB);
       });
       break;
 
     case SortOption.TITLE_DESC:
       sortedMovies.sort((a, b) => {
-        const titleA = normalizeText(a.tmdb.title) || "";
-        const titleB = normalizeText(b.tmdb.title) || "";
+        const titleA = normalizeText(a.tmdb?.title || a.trello?.title) || "";
+        const titleB = normalizeText(b.tmdb?.title || b.trello?.title) || "";
         return titleB.localeCompare(titleA);
       });
       break;
 
     case SortOption.YEAR_ASC:
       sortedMovies.sort((a, b) => {
-        const yearA = a.tmdb.release_date?.year || 0;
-        const yearB = b.tmdb.release_date?.year || 0;
+        const yearA = a.tmdb?.release_date?.year || 0;
+        const yearB = b.tmdb?.release_date?.year || 0;
         return yearA - yearB;
       });
       break;
 
     case SortOption.YEAR_DESC:
       sortedMovies.sort((a, b) => {
-        const yearA = a.tmdb.release_date?.year || 0;
-        const yearB = b.tmdb.release_date?.year || 0;
+        const yearA = a.tmdb?.release_date?.year || 0;
+        const yearB = b.tmdb?.release_date?.year || 0;
         return yearB - yearA;
       });
       break;
 
     case SortOption.RATING_DESC:
       sortedMovies.sort((a, b) => {
-        const ratingA = a.tmdb.vote_average || 0;
-        const ratingB = b.tmdb.vote_average || 0;
+        const ratingA = a.tmdb?.vote_average || 0;
+        const ratingB = b.tmdb?.vote_average || 0;
         return ratingB - ratingA;
       });
       break;
