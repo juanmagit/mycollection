@@ -1,6 +1,6 @@
 "use client";
 import { Filter, Movie } from "../../types/types";
-import { TMDB_IMAGE_BASE, POSTER_SIZE } from "../../config";
+import MoviePoster from "../../components/movie-poster";
 import {
   useCallback,
   useEffect,
@@ -408,9 +408,9 @@ export default function MoviesList({
                   </div>
 
                   {/* poster image (It gets dark when hovering) */}
-                  <img
-                    src={movie.tmdb.poster_path ? `${TMDB_IMAGE_BASE}${POSTER_SIZE}${movie.tmdb.poster_path}` : "https://via.placeholder.com/342x513?text=Sin+Poster"}
-                    alt={movie.tmdb.title}
+                  <MoviePoster
+                    posterPath={movie.tmdb.poster_path}
+                    title={movie.tmdb.title || movie.trello.title}
                     className="w-full h-full object-cover group-hover:opacity-30 transition-opacity duration-300"
                   />
 

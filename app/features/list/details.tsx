@@ -4,7 +4,7 @@ import { Filter, Movie } from "../../types/types";
 import Badge, { BadgeType } from "./badge";
 import CountryFlag from "../countryflag";
 import ShelfLocation from "./shelf-location";
-import { ArrowUpRight, ExternalLink, Layers } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Film, Layers } from "lucide-react";
 import {
   getCountryName,
   getFilmAffinityUrl,
@@ -22,6 +22,7 @@ export default function MovieDetails({
   onFilterSelect?: (partialFilter: Partial<Filter>) => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
+  const [backdropError, setBackdropError] = useState(false);
 
   const filmAffinityUrl = getFilmAffinityUrl(
     selectedMovie.tmdb.title || selectedMovie.trello.title,
@@ -29,7 +30,8 @@ export default function MovieDetails({
   );
 
   useEffect(() => {
-    if (!selectedMovie) setShowVideo(false);
+    setShowVideo(false);
+    setBackdropError(false);
   }, [selectedMovie]);
 
   // blocks background scroll
@@ -62,11 +64,19 @@ export default function MovieDetails({
             ></iframe>
           ) : (
             <div className="relative w-full h-full cursor-pointer group" onClick={() => selectedMovie.tmdb.videoKey && setShowVideo(true)}>
-              <img 
-                src={getTMDBBackdropUrl(selectedMovie.tmdb.backdrop_path)} 
-                className="w-full h-full object-cover opacity-60"
-                alt="backdrop"
-              />
+              {selectedMovie.tmdb.backdrop_path && !backdropError ? (
+                <img
+                  src={getTMDBBackdropUrl(selectedMovie.tmdb.backdrop_path)}
+                  className="w-full h-full object-cover opacity-60"
+                  alt={selectedMovie.tmdb.title || selectedMovie.trello.title}
+                  decoding="async"
+                  onError={() => setBackdropError(true)}
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 flex items-center justify-center text-slate-700">
+                  <Film size={44} />
+                </div>
+              )}
               {selectedMovie.tmdb.videoKey && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-14 h-14 flex items-center justify-center bg-sky-600 rounded-full text-white shadow-xl group-hover:scale-110 transition-transform">

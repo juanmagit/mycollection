@@ -198,6 +198,8 @@ export default function Suggestions({
                 <img
                   src={`https://image.tmdb.org/t/p/w185${movie.poster_path}`}
                   alt={movie.title}
+                  loading="lazy"
+                  decoding="async"
                   className="object-cover w-full h-full opacity-100 group-hover:scale-105 transition-all duration-700"
                 />
               </a>
