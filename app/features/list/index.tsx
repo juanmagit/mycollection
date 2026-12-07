@@ -23,6 +23,7 @@ import {
   areFiltersEqual,
   buildCatalogHref,
   buildCatalogQueryString,
+  EMPTY_FILTER,
   parseCatalogSearchParams,
 } from "../../utils/url-state";
 
@@ -347,6 +348,27 @@ export default function MoviesList({
     }
   }, [openedMovieInAppRef, router]);
 
+  const handleApplyFilterFromMovie = useCallback(
+    (partialFilter: Partial<Filter>) => {
+      const nextFilter: Filter = { ...EMPTY_FILTER, ...partialFilter };
+      filterRef.current = nextFilter;
+      movieIdRef.current = null;
+      openedMovieInAppRef.current = false;
+      setFilter(nextFilter);
+
+      const nextQuery = buildCatalogQueryString({
+        filter: nextFilter,
+        sort: sortRef.current,
+        movieId: null,
+      });
+
+      resetScrollForQuery(nextFilter, sortRef.current);
+      pendingSyncQueryRef.current = nextQuery;
+      router.push(`/${nextQuery}`, { scroll: true });
+    },
+    [openedMovieInAppRef, resetScrollForQuery, router]
+  );
+
   return (
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -445,6 +467,7 @@ export default function MoviesList({
             actors={moviesSummary.getActors()}
             years={moviesSummary.getYears()}
             decades={moviesSummary.getDecades()}
+            countries={moviesSummary.getCountries()}
             value={filter}
             onChange={handleFilterChange}
             onDrawerOpenChange={handleFilterDrawerOpenChange}
@@ -462,6 +485,7 @@ export default function MoviesList({
             <MovieDetails
               selectedMovie={selectedMovie}
               onClose={handleCloseMovie}
+              onFilterSelect={handleApplyFilterFromMovie}
             />
           )}
         </>

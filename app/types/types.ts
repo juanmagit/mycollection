@@ -148,6 +148,7 @@ export interface Filter {
   actor: string;
   year?: string;
   decade?: string;
+  country?: string;
   minRuntime?: number | null;
   maxRuntime?: number | null;
 }

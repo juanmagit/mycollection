@@ -1,18 +1,25 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Movie } from "../../types/types";
+import { Filter, Movie } from "../../types/types";
 import Badge, { BadgeType } from "./badge";
 import CountryFlag from "../countryflag";
 import ShelfLocation from "./shelf-location";
 import { ArrowUpRight, ExternalLink, Layers } from "lucide-react";
-import { getFilmAffinityUrl, getTMDBBackdropUrl, getYouTubeEmbedUrl } from "../../utils";
+import {
+  getCountryName,
+  getFilmAffinityUrl,
+  getTMDBBackdropUrl,
+  getYouTubeEmbedUrl,
+} from "../../utils";
 
 export default function MovieDetails({
   selectedMovie,
   onClose,
+  onFilterSelect,
 }: {
   selectedMovie: Movie;
   onClose: () => void;
+  onFilterSelect?: (partialFilter: Partial<Filter>) => void;
 }) {
   const [showVideo, setShowVideo] = useState(false);
 
@@ -83,19 +90,51 @@ export default function MovieDetails({
               <h2 className="text-2xl font-bold text-white leading-tight">{selectedMovie.tmdb.title}</h2>
               <h3 className="text-base font-normal">{selectedMovie.tmdb.original_title}</h3>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
-                <p className="text-sky-400 text-sm font-bold">
-                  {selectedMovie.tmdb.release_date?.year}
-                </p>
-                <span className="text-slate-600 text-xs">•</span>
-                <p className="text-slate-300 text-sm">
-                  {selectedMovie.tmdb.runtime} min
-                </p>
-                {selectedMovie.tmdb.country_code.map((countryCode: string, index: number) => (
-                  <CountryFlag key={index} countryCode={countryCode} />
+                {selectedMovie.tmdb.release_date?.year && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onFilterSelect?.({
+                        year: String(selectedMovie.tmdb.release_date.year),
+                      })
+                    }
+                    className="text-sky-400 hover:text-sky-300 hover:underline text-sm font-bold transition-colors cursor-pointer"
+                    title={`Filtrar por año ${selectedMovie.tmdb.release_date.year}`}
+                  >
+                    {selectedMovie.tmdb.release_date.year}
+                  </button>
+                )}
+                {selectedMovie.tmdb.release_date?.year && selectedMovie.tmdb.runtime > 0 && (
+                  <span className="text-slate-600 text-xs">•</span>
+                )}
+                {selectedMovie.tmdb.runtime > 0 && (
+                  <p className="text-slate-300 text-sm">
+                    {selectedMovie.tmdb.runtime} min
+                  </p>
+                )}
+                {selectedMovie.tmdb.country_code?.map((countryCode: string, index: number) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => onFilterSelect?.({ country: countryCode })}
+                    className="inline-flex items-center hover:scale-125 active:scale-95 transition-transform cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    title={`Filtrar por país: ${getCountryName(countryCode)}`}
+                    aria-label={`Filtrar por país: ${getCountryName(countryCode)}`}
+                  >
+                    <CountryFlag countryCode={countryCode} />
+                  </button>
                 ))}
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {selectedMovie.trello.labels?.map((label: string, index: number) => (
-                    <Badge key={index} type={label as BadgeType}>{label}</Badge>
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => onFilterSelect?.({ quality: label })}
+                      className="hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                      title={`Filtrar por ${label}`}
+                    >
+                      <Badge type={label as BadgeType}>{label}</Badge>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -104,11 +143,21 @@ export default function MovieDetails({
               <span className="text-yellow-400 font-bold text-lg">⭐ {selectedMovie.tmdb.vote_average?.toFixed(1)}</span>
             </div>
           </div>
-          <div className="pt-2 flex gap-1 items-start">
-            {selectedMovie.tmdb.genres?.map((genre: string, index: number) => (
-              <Badge key={index} type={BadgeType.Genre}>{genre}</Badge>
-            ))}
-          </div>
+          {selectedMovie.tmdb.genres && selectedMovie.tmdb.genres.length > 0 && (
+            <div className="pt-2.5 flex flex-wrap gap-1.5 items-start">
+              {selectedMovie.tmdb.genres.map((genre: string, index: number) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => onFilterSelect?.({ genre })}
+                  className="hover:scale-105 hover:brightness-125 active:scale-95 transition-all cursor-pointer"
+                  title={`Filtrar por género: ${genre}`}
+                >
+                  <Badge type={BadgeType.Genre}>{genre}</Badge>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* cast, director and overview */}
@@ -123,19 +172,38 @@ export default function MovieDetails({
           )}
 
           {/* details */}
-          <div className="grid grid-cols-1 gap-4 text-sm border-b border-slate-800/50 pb-3">
+          <div className="grid grid-cols-1 gap-4 text-sm border-b border-slate-800/50 py-3">
             {selectedMovie.tmdb.director && (
-              <div className="flex flex-col">
-                <span className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mb-1">Director</span>
-                <p className="text-slate-200">{selectedMovie.tmdb.director}</p>
+              <div className="flex flex-col items-start">
+                <span className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mb-1.5">Director</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onFilterSelect?.({ director: selectedMovie.tmdb.director })
+                  }
+                  className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 border border-slate-700/80 hover:border-sky-500/50 text-slate-200 hover:text-sky-300 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+                  title={`Filtrar por director: ${selectedMovie.tmdb.director}`}
+                >
+                  {selectedMovie.tmdb.director}
+                </button>
               </div>
             )}
             {selectedMovie.tmdb.cast && selectedMovie.tmdb.cast.length > 0 && (
               <div className="flex flex-col">
-                <span className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mb-1">Reparto</span>
-                <p className="text-slate-300 leading-relaxed">
-                  {selectedMovie.tmdb.cast.slice(0, 5).join(", ")}
-                </p>
+                <span className="text-slate-500 font-bold uppercase tracking-widest text-[10px] mb-1.5">Reparto</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedMovie.tmdb.cast.slice(0, 5).map((actor: string, index: number) => (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => onFilterSelect?.({ actor })}
+                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-800/60 hover:bg-sky-500/20 border border-slate-700/70 hover:border-sky-500/50 text-slate-300 hover:text-sky-300 text-xs font-medium transition-all active:scale-95 cursor-pointer"
+                      title={`Filtrar por reparto: ${actor}`}
+                    >
+                      {actor}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
