@@ -1,5 +1,6 @@
 import { SortOption } from "../features/sort";
 import { Filter, Movie } from "../types/types";
+import { TMDB_IMAGE_BASE } from "../config";
 
 export const normalizeText = (text: string) => {
   if (!text) return text;
@@ -7,6 +8,27 @@ export const normalizeText = (text: string) => {
     .toLowerCase()
     .normalize("NFD") // break down the accents 'á' -> 'a' + '´'
     .replace(/[\u0300-\u036f]/g, ""); // remove accented characters
+};
+
+/**
+ * Convierte la fecha string recibida de TMDB API a la estructura numérica del modelo Movie.
+ */
+export const tmdbStringDateToMovieDate = (date: string): Movie['tmdb']['release_date'] => {
+  const rawStr = date ?? '';
+  const [yearStr, monthStr, dayStr] = rawStr.split('-');
+
+  const parsedYear = yearStr && !isNaN(parseInt(yearStr, 10)) ? parseInt(yearStr, 10) : null;
+  const parsedMonth = monthStr && !isNaN(parseInt(monthStr, 10)) ? parseInt(monthStr, 10) : null;
+  const parsedDay = dayStr && !isNaN(parseInt(dayStr, 10)) ? parseInt(dayStr, 10) : null;
+  const parsedDecade = parsedYear ? Math.floor(parsedYear / 10) * 10 : null;
+
+  return {
+    year: parsedYear,
+    month: parsedMonth,
+    day: parsedDay,
+    decade: parsedDecade,
+    raw: rawStr,
+  };
 };
 
 export const filterMovies = (movies: Movie[], filter: Filter): Movie[] => {
@@ -61,7 +83,32 @@ export const filterMovies = (movies: Movie[], filter: Filter): Movie[] => {
       );
     }
 
-    return qualityMatch && titleMatch && completedMatch && notCompletedMatch && genreMatch && directorMatch && actorMatch;
+    let yearMatch = true;
+    if (filter.year) {
+      yearMatch = movie.tmdb.release_date?.year === parseInt(filter.year, 10);
+    }
+
+    let decadeMatch = true;
+    if (filter.decade) {
+      decadeMatch = movie.tmdb.release_date?.decade === parseInt(filter.decade, 10);
+    }
+
+    let runtimeMatch = true;
+    const runtime = movie.tmdb.runtime;
+
+    if (filter.minRuntime !== undefined && filter.minRuntime !== null) {
+      if (isNaN(runtime) || runtime < filter.minRuntime) {
+        runtimeMatch = false;
+      }
+    }
+
+    if (filter.maxRuntime !== undefined && filter.maxRuntime !== null) {
+      if (isNaN(runtime) || runtime > filter.maxRuntime) {
+        runtimeMatch = false;
+      }
+    }
+
+    return qualityMatch && titleMatch && completedMatch && notCompletedMatch && genreMatch && directorMatch && actorMatch && yearMatch && decadeMatch && runtimeMatch;
   });
 };
 
@@ -87,17 +134,17 @@ export const sortMovies = (movies: Movie[], sort: SortOption): Movie[] => {
 
     case SortOption.YEAR_ASC:
       sortedMovies.sort((a, b) => {
-        const yearA = a.tmdb.release_date?.year || "";
-        const yearB = b.tmdb.release_date?.year || "";
-        return parseInt(yearA) - parseInt(yearB);
+        const yearA = a.tmdb.release_date?.year || 0;
+        const yearB = b.tmdb.release_date?.year || 0;
+        return yearA - yearB;
       });
       break;
 
     case SortOption.YEAR_DESC:
       sortedMovies.sort((a, b) => {
-        const yearA = a.tmdb.release_date?.year || "";
-        const yearB = b.tmdb.release_date?.year || "";
-        return parseInt(yearB) - parseInt(yearA);
+        const yearA = a.tmdb.release_date?.year || 0;
+        const yearB = b.tmdb.release_date?.year || 0;
+        return yearB - yearA;
       });
       break;
 
@@ -114,4 +161,37 @@ export const sortMovies = (movies: Movie[], sort: SortOption): Movie[] => {
   }
 
   return sortedMovies;
+};
+
+/**
+ * Genera una URL de búsqueda a FilmAffinity mediante DuckDuckGo !ducky
+ */
+export const getFilmAffinityUrl = (title: string, year?: string | number): string => {
+  const searchQuery = year
+    ? `!ducky ${title} ${year} site:filmaffinity.com`
+    : `!ducky ${title} site:filmaffinity.com`;
+  return `https://duckduckgo.com/?q=${encodeURIComponent(searchQuery)}`;
+};
+
+/**
+ * Genera la URL de la ficha de una película en TMDB
+ */
+export const getTMDBUrl = (id: string): string => {
+  return `https://www.themoviedb.org/movie/${id}`;
+};
+
+/**
+ * Genera la URL de incrustación de YouTube para el trailer de una película
+ */
+export const getYouTubeEmbedUrl = (videoKey?: string): string => {
+  if (!videoKey) return "";
+  return `https://www.youtube.com/embed/${videoKey}?autoplay=1&mute=0&modestbranding=1`;
+};
+
+/**
+ * Genera la URL de la imagen de fondo (backdrop) de TMDB
+ */
+export const getTMDBBackdropUrl = (backdropPath?: string, size = "w780"): string => {
+  if (!backdropPath) return "";
+  return `${TMDB_IMAGE_BASE}${size}${backdropPath}`;
 };

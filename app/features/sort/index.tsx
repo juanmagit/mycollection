@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useOverlayBack } from "../../hooks/use-overlay-back";
 
 export enum SortOption {
   TITLE_ASC = 'title-asc',
@@ -8,22 +9,36 @@ export enum SortOption {
   RATING_DESC = 'rating-desc',
 }
 
+export const SORT_OPTIONS = [
+  { id: SortOption.TITLE_ASC, label: 'Título (A-Z)', icon: '🔤' },
+  { id: SortOption.TITLE_DESC, label: 'Título (Z-A)', icon: '🔠' },
+  { id: SortOption.YEAR_DESC, label: 'Más recientes', icon: '📅' },
+  { id: SortOption.YEAR_ASC, label: 'Más antiguas', icon: '⏳' },
+  { id: SortOption.RATING_DESC, label: 'Mejor valoradas', icon: '⭐' },
+] as const;
+
 export default function SortComponent({
   currentSort,
   onChange,
+  onDrawerOpenChange,
+  onDrawerPopped,
 }: {
   currentSort: SortOption;
   onChange: (sort: SortOption) => void;
+  onDrawerOpenChange?: (isOpen: boolean) => void;
+  onDrawerPopped?: () => void;
 }) {
   const [isSortOpen, setIsSortOpen] = useState(false);
 
-  const options = [
-    { id: SortOption.TITLE_ASC, label: 'Título (A-Z)', icon: '🔤' },
-    { id: SortOption.TITLE_DESC, label: 'Título (Z-A)', icon: '🔠' },
-    { id: SortOption.YEAR_DESC, label: 'Más recientes', icon: '📅' },
-    { id: SortOption.YEAR_ASC, label: 'Más antiguas', icon: '⏳' },
-    { id: SortOption.RATING_DESC, label: 'Mejor valoradas', icon: '⭐' },
-  ];
+  const handleCloseSort = useCallback(() => {
+    setIsSortOpen(false);
+  }, []);
+
+  useEffect(() => {
+    onDrawerOpenChange?.(isSortOpen);
+  }, [isSortOpen, onDrawerOpenChange]);
+
+  useOverlayBack("sort", isSortOpen, handleCloseSort, onDrawerPopped);
 
   return (
     <>
@@ -55,7 +70,7 @@ export default function SortComponent({
             <div className="space-y-3">
               <h4 className="text-xs font-semibold text-slate-500 mb-4 uppercase tracking-widest">Opciones de orden</h4>
               
-              {options.map((option) => (
+              {SORT_OPTIONS.map((option) => (
                 <button
                   key={option.id}
                   onClick={() => {

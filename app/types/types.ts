@@ -41,13 +41,26 @@ export interface TMDBMovie {
   video: boolean;
   vote_average: number;
   vote_count: number;
-  runtime: string;
+  runtime: number;
 }
 
 export interface TMDBMovieDetails {
-  runtime: string;
+  runtime: number;
   director: string;
   cast: string[];
+  country_code: string[];
+}
+
+export interface TMDBPerson {
+  id: number;
+  adult: boolean;
+  gender: number;
+  known_for: TMDBMovie[];
+  known_for_department: string;
+  name: string;
+  original_name: string;
+  popularity: number;
+  profile_path: string;
 }
 
 export interface Movie {
@@ -58,6 +71,12 @@ export interface Movie {
     url: string;
     labels: string[];
     completed: boolean;
+    location?: {
+      shelf: number;
+      row: number;
+      column: number;
+      raw: string;
+    };
   },
   tmdb: {
     id: string;
@@ -70,14 +89,22 @@ export interface Movie {
     genres: string[];
     vote_average: number;
     release_date: {
-      year: string;
-      month: string;
-      day: string;
+      year: number | null;
+      month: number | null;
+      day: number | null;
+      decade: number | null;
+      raw: string;
     };
     videoKey: string;
-    runtime: string;
+    runtime: number;
     director: string;
     cast: string[];
+    country_code: string[];
+    adult: boolean;
+    original_language: string;
+    popularity: number;
+    video: boolean;
+    vote_count: number;
   },
 }
 
@@ -89,4 +116,8 @@ export interface Filter {
   genre: string;
   director: string;
   actor: string;
+  year?: string;
+  decade?: string;
+  minRuntime?: number | null;
+  maxRuntime?: number | null;
 }

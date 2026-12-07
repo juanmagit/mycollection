@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Movie } from "../../types/types";
 import Badge, { BadgeType } from "./badge";
+import CountryFlag from "../countryflag";
+import ShelfLocation from "./shelf-location";
+import { ExternalLink } from "lucide-react";
+import { getFilmAffinityUrl, getTMDBBackdropUrl, getYouTubeEmbedUrl } from "../../utils";
 
 export default function MovieDetails({
   selectedMovie,
@@ -11,9 +15,23 @@ export default function MovieDetails({
 }) {
   const [showVideo, setShowVideo] = useState(false);
 
+  const filmAffinityUrl = getFilmAffinityUrl(
+    selectedMovie.tmdb.title || selectedMovie.trello.title,
+    selectedMovie.tmdb.release_date?.year
+  );
+
   useEffect(() => {
     if (!selectedMovie) setShowVideo(false);
   }, [selectedMovie]);
+
+  // blocks background scroll
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, []);
 
   return (
     <div
@@ -29,7 +47,7 @@ export default function MovieDetails({
           {selectedMovie.tmdb.videoKey && showVideo ? (
             <iframe
               className="w-full h-full animate-in zoom-in-95 duration-300"
-              src={`https://www.youtube.com/embed/${selectedMovie.tmdb.videoKey}?autoplay=1&mute=0&modestbranding=1`}
+              src={getYouTubeEmbedUrl(selectedMovie.tmdb.videoKey)}
               title="YouTube video player"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
@@ -37,7 +55,7 @@ export default function MovieDetails({
           ) : (
             <div className="relative w-full h-full cursor-pointer group" onClick={() => selectedMovie.tmdb.videoKey && setShowVideo(true)}>
               <img 
-                src={`https://image.tmdb.org/t/p/w780${selectedMovie.tmdb.backdrop_path}`} 
+                src={getTMDBBackdropUrl(selectedMovie.tmdb.backdrop_path)} 
                 className="w-full h-full object-cover opacity-60"
                 alt="backdrop"
               />
@@ -71,6 +89,9 @@ export default function MovieDetails({
                 <p className="text-slate-300 text-sm">
                   {selectedMovie.tmdb.runtime} min
                 </p>
+                {selectedMovie.tmdb.country_code.map((countryCode: string, index: number) => (
+                  <CountryFlag key={index} countryCode={countryCode} />
+                ))}
                 <div className="flex gap-1.5">
                   {selectedMovie.trello.labels?.map((label: string, index: number) => (
                     <Badge key={index} type={label as BadgeType}>{label}</Badge>
@@ -90,7 +111,7 @@ export default function MovieDetails({
         </div>
 
         {/* cast, director and overview */}
-        <div className="px-6 py-0 overflow-y-auto flex-grow">
+        <div className="px-6 py-0 overflow-y-auto flex-grow overscroll-contain touch-auto">
           
           {selectedMovie.trello.desc && (
             <div className="my-2 bg-sky-500/5 border-l-2 border-sky-500 p-2 rounded-r-xl">
@@ -118,28 +139,42 @@ export default function MovieDetails({
             )}
           </div>
 
-
           <div className="space-y-2">
             <span className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Sinopsis</span>
             <p className="text-slate-300 text-sm leading-relaxed">
               {selectedMovie.tmdb.overview}
             </p>
           </div>
+
+          {selectedMovie.trello.location && (
+            <ShelfLocation location={selectedMovie.trello.location} />
+          )}
         </div>
 
         {/* footer: buttons */}
         <div className="p-6 pt-3 border-t border-slate-800 bg-slate-900/50 backdrop-blur-sm mt-auto">
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3">
             <a 
               href={selectedMovie.trello.url} 
               target="_blank" 
-              className="flex-[2] bg-sky-600 hover:bg-sky-500 text-white text-center py-3 rounded-xl font-bold transition-all shadow-lg shadow-sky-900/20 active:scale-95"
+              rel="noopener noreferrer"
+              className="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-center py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-sky-900/20 active:scale-95 flex items-center justify-center gap-1.5"
             >
-              Abrir en Trello
+              <span>Abrir en Trello</span>
+              <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </a>
+            <a 
+              href={filmAffinityUrl} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex-1 bg-red-700 hover:bg-red-600 text-white text-center py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-lg shadow-red-900/20 active:scale-95 flex items-center justify-center gap-1.5"
+            >
+              <span>FilmAffinity</span>
+              <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </a>
             <button 
               onClick={onClose}
-              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-xl font-bold transition-all active:scale-95"
+              className="flex-none px-4 bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-xl font-bold text-xs sm:text-sm transition-all active:scale-95"
             >
               Cerrar
             </button>
