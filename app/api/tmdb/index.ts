@@ -25,12 +25,14 @@ export const getGenresObject = async (): Promise<Record<number, string>> => {
 };
 
 export const getMovieData = async (title: string, year?: string): Promise<TMDBMovie> => {
+  const config = ConfigStore.getInstance().getApiConfig();
+  const yearParam = year ? `&year=${encodeURIComponent(year)}` : "";
   const res = await FetchQueue.getInstance().fetch(
-    `https://api.themoviedb.org/3/search/movie?api_key=${ConfigStore.getInstance().getApiConfig().tmdbApiKey}&query=${encodeURIComponent(title)}&language=${ConfigStore.getInstance().getApiConfig().tmdbLanguage}`
+    `https://api.themoviedb.org/3/search/movie?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(title)}&language=${encodeURIComponent(config.tmdbLanguage)}${yearParam}`
   );
   const data = await res.json();
   const rawMovie = year
-    ? data.results?.find((movie: TMDBMovie) => movie.release_date?.includes(year))
+    ? (data.results?.find((movie: TMDBMovie) => movie.release_date?.startsWith(year)) ?? data.results?.[0])
     : data.results?.[0];
 
   if (!rawMovie) return null as any;
