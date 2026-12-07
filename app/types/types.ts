@@ -44,11 +44,40 @@ export interface TMDBMovie {
   runtime: number;
 }
 
+export interface TMDBCollectionSummary {
+  id: string;
+  name: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+}
+
+export interface TMDBCollectionPart {
+  id: string;
+  title: string;
+  original_title: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string;
+  vote_average: number;
+  vote_count: number;
+}
+
+export interface TMDBCollectionDetails {
+  id: string;
+  name: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  parts: TMDBCollectionPart[];
+}
+
 export interface TMDBMovieDetails {
   runtime: number;
   director: string;
   cast: string[];
   country_code: string[];
+  belongs_to_collection: TMDBCollectionSummary | null;
 }
 
 export interface TMDBPerson {
@@ -105,6 +134,7 @@ export interface Movie {
     popularity: number;
     video: boolean;
     vote_count: number;
+    collection?: TMDBCollectionSummary | null;
   },
 }
 

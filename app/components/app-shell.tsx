@@ -10,7 +10,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const isConfigRoute = pathname === "/config" || pathname.startsWith("/config/");
   const isStatsRoute = pathname === "/stats" || pathname.startsWith("/stats/");
-  const isCatalogRoute = !isConfigRoute && !isStatsRoute;
+  const isSagasRoute = pathname === "/sagas" || pathname.startsWith("/sagas/");
+  const isCatalogRoute = !isConfigRoute && !isStatsRoute && !isSagasRoute;
 
   if (!isReady) {
     return <LoadingSkeleton />;
@@ -29,6 +30,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           }`}
         >
           📺 Mi Colección
+        </Link>
+        <Link
+          href="/sagas"
+          className={`pb-2 px-3 sm:px-4 font-medium transition-all ${
+            isSagasRoute
+              ? "border-b-2 border-sky-500 text-sky-500"
+              : "text-slate-500 hover:text-slate-300"
+          }`}
+        >
+          🎞️ Sagas
         </Link>
         <Link
           href="/stats"

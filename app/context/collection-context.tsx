@@ -8,16 +8,19 @@ import {
   useRef,
   useState,
 } from "react";
-import { ApiConfig, Movie } from "../types/types";
+import { ApiConfig, Movie, TMDBCollectionDetails } from "../types/types";
 import { MoviesSummary } from "../utils/movies-summary";
 import { ConfigStore } from "../features/config/config-store";
 
 const SCROLL_STORAGE_PREFIX = "mycollection_scroll:";
 const LAST_CATALOG_HREF_KEY = "mycollection_last_catalog_href";
+const COLLECTIONS_STORAGE_KEY = "my_collections";
 
 interface CollectionContextValue {
   movies: Movie[];
   setMovies: (movies: Movie[]) => void;
+  collections: Record<string, TMDBCollectionDetails>;
+  setCollections: (collections: Record<string, TMDBCollectionDetails>) => void;
   moviesSummary: MoviesSummary;
   isReady: boolean;
   lastCatalogHref: string;
@@ -40,6 +43,9 @@ const DEFAULT_CONFIG: ApiConfig = {
 
 export function CollectionProvider({ children }: { children: React.ReactNode }) {
   const [movies, setMovies] = useState<Movie[]>([]);
+  const [collections, setCollectionsState] = useState<
+    Record<string, TMDBCollectionDetails>
+  >({});
   const [isReady, setIsReady] = useState(false);
   const [lastCatalogHref, setLastCatalogHrefState] = useState<string>("/");
 
@@ -49,12 +55,21 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const localMovies = localStorage.getItem("my_movies");
     const localConfig = localStorage.getItem("config");
+    const localCollections = localStorage.getItem(COLLECTIONS_STORAGE_KEY);
 
     try {
       setMovies(localMovies ? JSON.parse(localMovies) || [] : []);
     } catch (error) {
       alert("The movies database is corrupt: " + error);
       setMovies([]);
+    }
+
+    try {
+      setCollectionsState(
+        localCollections ? JSON.parse(localCollections) || {} : {}
+      );
+    } catch {
+      setCollectionsState({});
     }
 
     try {
@@ -75,6 +90,21 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
     setIsReady(true);
   }, []);
+
+  const setCollections = useCallback(
+    (nextCollections: Record<string, TMDBCollectionDetails>) => {
+      setCollectionsState(nextCollections);
+      try {
+        localStorage.setItem(
+          COLLECTIONS_STORAGE_KEY,
+          JSON.stringify(nextCollections)
+        );
+      } catch {
+        // ignore storage errors
+      }
+    },
+    []
+  );
 
   const moviesSummary = useMemo(() => new MoviesSummary(movies), [movies]);
 
@@ -120,6 +150,8 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     () => ({
       movies,
       setMovies,
+      collections,
+      setCollections,
       moviesSummary,
       isReady,
       lastCatalogHref,
@@ -130,6 +162,8 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     }),
     [
       movies,
+      collections,
+      setCollections,
       moviesSummary,
       isReady,
       lastCatalogHref,

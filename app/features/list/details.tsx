@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Movie } from "../../types/types";
 import Badge, { BadgeType } from "./badge";
 import CountryFlag from "../countryflag";
 import ShelfLocation from "./shelf-location";
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Layers } from "lucide-react";
 import { getFilmAffinityUrl, getTMDBBackdropUrl, getYouTubeEmbedUrl } from "../../utils";
 
 export default function MovieDetails({
@@ -145,6 +146,31 @@ export default function MovieDetails({
               {selectedMovie.tmdb.overview}
             </p>
           </div>
+
+          {selectedMovie.tmdb.collection && (
+            <Link
+              href={`/sagas?saga=${selectedMovie.tmdb.collection.id}`}
+              className="flex items-center justify-between gap-3 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80 hover:border-sky-500/50 hover:bg-slate-950 transition-all duration-200 group mt-4"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-400 flex items-center justify-center shrink-0">
+                  <Layers size={18} />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-slate-500 font-bold uppercase tracking-widest text-[9px] block">
+                    Parte de la saga
+                  </span>
+                  <span className="text-slate-200 group-hover:text-sky-300 text-xs font-bold truncate block transition-colors">
+                    {selectedMovie.tmdb.collection.name}
+                  </span>
+                </div>
+              </div>
+              <ArrowUpRight
+                size={16}
+                className="text-slate-500 group-hover:text-sky-400 shrink-0 transition-colors"
+              />
+            </Link>
+          )}
 
           {selectedMovie.trello.location && (
             <ShelfLocation location={selectedMovie.trello.location} />
