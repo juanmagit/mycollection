@@ -3,6 +3,8 @@ import { ArrowUpDown, X } from "lucide-react";
 import { Filter } from "../../types/types";
 import { SORT_OPTIONS, SortOption } from "../sort";
 import { EMPTY_FILTER } from "../../utils/url-state";
+import { getCountryName } from "../../utils";
+import { getFlagEmoji } from "../countryflag";
 
 interface FilterChip {
   key: string;
@@ -85,6 +87,17 @@ export default function ActiveFiltersSummary({
       label: dec.length >= 4 ? `${dec.substring(2)}s` : `${dec}s`,
       onRemove: onChangeFilter
         ? () => onChangeFilter({ ...filter, decade: null })
+        : undefined,
+    });
+  }
+
+  if (filter?.country?.trim()) {
+    const code = filter.country.trim();
+    chips.push({
+      key: "country",
+      label: `${getFlagEmoji(code)} ${getCountryName(code)}`,
+      onRemove: onChangeFilter
+        ? () => onChangeFilter({ ...filter, country: null })
         : undefined,
     });
   }

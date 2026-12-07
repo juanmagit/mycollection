@@ -1,4 +1,6 @@
-const getFlagEmoji = (countryCode: string) => {
+import { getCountryName } from "../../utils";
+
+export const getFlagEmoji = (countryCode: string) => {
   const codePoints = countryCode
     .toUpperCase()
     .split('')
@@ -9,7 +11,7 @@ const getFlagEmoji = (countryCode: string) => {
 export default function CountryFlag({ countryCode }: { countryCode: string | null | undefined }) {
   if (!countryCode) return null;
   return (
-    <span className="text-xl" title={countryCode.toUpperCase()}>
+    <span className="text-xl" title={getCountryName(countryCode)}>
       {getFlagEmoji(countryCode)}
     </span>
   );

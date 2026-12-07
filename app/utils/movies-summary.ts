@@ -1,4 +1,5 @@
 import { Movie } from "../types/types";
+import { getCountryName } from "./index";
 
 export class MoviesSummary {
   genres: string[];
@@ -6,6 +7,7 @@ export class MoviesSummary {
   actors: string[];
   years: string[];
   decades: string[];
+  countries: string[];
 
   constructor(movies: Movie[] = []) {
     // genres
@@ -59,6 +61,18 @@ export class MoviesSummary {
     }, new Set<string>());
 
     this.decades = Array.from(decades).sort((a, b) => b.localeCompare(a));
+
+    // countries
+    const countries = movies.reduce((acc, movie) => {
+      movie.tmdb.country_code?.forEach(code => {
+        if (code) acc.add(code);
+      });
+      return acc;
+    }, new Set<string>());
+
+    this.countries = Array.from(countries).sort((a, b) =>
+      getCountryName(a).localeCompare(getCountryName(b))
+    );
   }
 
   getGenres(): string[] {
@@ -79,5 +93,9 @@ export class MoviesSummary {
 
   getDecades(): string[] {
     return this.decades;
+  }
+
+  getCountries(): string[] {
+    return this.countries;
   }
 }

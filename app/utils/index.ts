@@ -2,6 +2,28 @@ import { SortOption } from "../features/sort";
 import { Filter, Movie } from "../types/types";
 import { TMDB_IMAGE_BASE } from "../config";
 
+let regionDisplayNames: Intl.DisplayNames | null = null;
+
+/**
+ * Devuelve el nombre localizado en español de un código de país ISO 3166-1 (ej. "US" -> "Estados Unidos")
+ */
+export const getCountryName = (code: string): string => {
+  if (!code) return "";
+  const upper = code.toUpperCase();
+  try {
+    if (
+      !regionDisplayNames &&
+      typeof Intl !== "undefined" &&
+      Intl.DisplayNames
+    ) {
+      regionDisplayNames = new Intl.DisplayNames(["es"], { type: "region" });
+    }
+    return regionDisplayNames?.of(upper) ?? upper;
+  } catch {
+    return upper;
+  }
+};
+
 export const normalizeText = (text: string) => {
   if (!text) return text;
   return text
@@ -93,6 +115,16 @@ export const filterMovies = (movies: Movie[], filter: Filter): Movie[] => {
       decadeMatch = movie.tmdb.release_date?.decade === parseInt(filter.decade, 10);
     }
 
+    let countryMatch = true;
+    if (filter.country) {
+      const targetCountry = filter.country.trim().toUpperCase();
+      countryMatch = Boolean(
+        movie.tmdb.country_code?.some(
+          (code) => code?.toUpperCase() === targetCountry
+        )
+      );
+    }
+
     let runtimeMatch = true;
     const runtime = movie.tmdb.runtime;
 
@@ -108,7 +140,7 @@ export const filterMovies = (movies: Movie[], filter: Filter): Movie[] => {
       }
     }
 
-    return qualityMatch && titleMatch && completedMatch && notCompletedMatch && genreMatch && directorMatch && actorMatch && yearMatch && decadeMatch && runtimeMatch;
+    return qualityMatch && titleMatch && completedMatch && notCompletedMatch && genreMatch && directorMatch && actorMatch && yearMatch && decadeMatch && countryMatch && runtimeMatch;
   });
 };
 

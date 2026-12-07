@@ -6,6 +6,8 @@ import VoiceOverlay from "./VoiceOverlay";
 import VoiceHelpModal from "./VoiceHelpModal";
 import { areFiltersEqual, EMPTY_FILTER } from "../../utils/url-state";
 import { useOverlayBack } from "../../hooks/use-overlay-back";
+import { getCountryName } from "../../utils";
+import { getFlagEmoji } from "../countryflag";
 
 export default function FilterComponent({
   genres,
@@ -13,6 +15,7 @@ export default function FilterComponent({
   actors,
   years = [],
   decades = [],
+  countries = [],
   value = EMPTY_FILTER,
   onChange,
   onDrawerOpenChange,
@@ -23,6 +26,7 @@ export default function FilterComponent({
   actors: string[],
   years?: string[],
   decades?: string[],
+  countries?: string[],
   value?: Filter,
   onChange: (filter: Filter) => void,
   onDrawerOpenChange?: (isOpen: boolean) => void,
@@ -38,6 +42,7 @@ export default function FilterComponent({
   const [selectedActor, setSelectedActor] = useState<string | null>(value?.actor ?? null);
   const [selectedYear, setSelectedYear] = useState<string | null>(value?.year ?? null);
   const [selectedDecade, setSelectedDecade] = useState<string | null>(value?.decade ?? null);
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(value?.country ?? null);
   const [minRuntime, setMinRuntime] = useState<number | null>(value?.minRuntime ?? null);
   const [maxRuntime, setMaxRuntime] = useState<number | null>(value?.maxRuntime ?? null);
 
@@ -92,6 +97,7 @@ export default function FilterComponent({
     setSelectedActor(next.actor ?? null);
     setSelectedYear(next.year ?? null);
     setSelectedDecade(next.decade ?? null);
+    setSelectedCountry(next.country ?? null);
     setMinRuntime(next.minRuntime ?? null);
     setMaxRuntime(next.maxRuntime ?? null);
   }, [value]);
@@ -128,6 +134,7 @@ export default function FilterComponent({
       actor: selectedActor?.trim() || null,
       year: selectedYear?.trim() || null,
       decade: selectedDecade?.trim() || null,
+      country: selectedCountry?.trim() || null,
       minRuntime,
       maxRuntime,
     };
@@ -163,7 +170,7 @@ export default function FilterComponent({
     return () => {
       clearTimeout(handler);
     };
-  }, [qualityFilter, searchTitle, showCompleted, showBroken, selectedGenre, selectedDirector, selectedActor, selectedYear, selectedDecade, minRuntime, maxRuntime, onChange]);
+  }, [qualityFilter, searchTitle, showCompleted, showBroken, selectedGenre, selectedDirector, selectedActor, selectedYear, selectedDecade, selectedCountry, minRuntime, maxRuntime, onChange]);
 
   const resetFilter = useCallback(() => {
     setQualityFilter(null);
@@ -175,6 +182,7 @@ export default function FilterComponent({
     setSelectedActor(null);
     setSelectedYear(null);
     setSelectedDecade(null);
+    setSelectedCountry(null);
     setMinRuntime(null);
     setMaxRuntime(null);
     setVoiceTranscript("");
@@ -223,6 +231,7 @@ export default function FilterComponent({
         setQualityFilter(parsed.quality || null);
         setSelectedYear(parsed.year || null);
         setSelectedDecade(parsed.decade || null);
+        setSelectedCountry(null);
         setMinRuntime(parsed.minRuntime ?? null);
         setMaxRuntime(parsed.maxRuntime ?? null);
 
@@ -267,7 +276,7 @@ export default function FilterComponent({
   const availableDecades = decades.length > 0 ? decades : ["2020", "2010", "2000", "1990", "1980", "1970", "1960"];
 
   const hasActiveFilters = Boolean(
-    qualityFilter || searchTitle || showCompleted !== null || showBroken || selectedGenre || selectedDirector || selectedActor || selectedYear || selectedDecade || minRuntime !== null || maxRuntime !== null
+    qualityFilter || searchTitle || showCompleted !== null || showBroken || selectedGenre || selectedDirector || selectedActor || selectedYear || selectedDecade || selectedCountry || minRuntime !== null || maxRuntime !== null
   );
 
   return (
@@ -614,6 +623,20 @@ export default function FilterComponent({
                 selectedValue={selectedActor}
                 onSelect={(actor) => setSelectedActor(actor as string)}
               />
+
+              {/* country section */}
+              {countries.length > 0 && (
+                <AutocompleteSelector
+                  label="País"
+                  options={countries.map(code => ({
+                    id: code,
+                    label: `${getFlagEmoji(code)} ${getCountryName(code)}`,
+                  }))}
+                  placeholder="Ej: España, Estados Unidos..."
+                  selectedValue={selectedCountry}
+                  onSelect={(country) => setSelectedCountry(country as string)}
+                />
+              )}
 
               {/* quality section */}
               <div>

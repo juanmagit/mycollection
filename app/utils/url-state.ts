@@ -11,6 +11,7 @@ export const EMPTY_FILTER: Filter = {
   actor: null,
   year: null,
   decade: null,
+  country: null,
   minRuntime: null,
   maxRuntime: null,
 };
@@ -53,6 +54,7 @@ export const parseCatalogSearchParams = (
     actor: searchParams.get("actor") || null,
     year: searchParams.get("year") || null,
     decade: searchParams.get("decade") || null,
+    country: searchParams.get("country")?.trim().toUpperCase() || null,
     quality: searchParams.get("quality") || null,
     showCompleted,
     showBroken,
@@ -83,6 +85,7 @@ export const buildCatalogQueryString = ({
     if (filter.actor?.trim()) params.set("actor", filter.actor.trim());
     if (filter.year?.trim()) params.set("year", filter.year.trim());
     if (filter.decade?.trim()) params.set("decade", filter.decade.trim());
+    if (filter.country?.trim()) params.set("country", filter.country.trim());
     if (filter.quality?.trim()) params.set("quality", filter.quality.trim());
     if (filter.showCompleted === true) params.set("completed", "true");
     else if (filter.showCompleted === false) params.set("completed", "false");
@@ -126,6 +129,7 @@ export const areFiltersEqual = (a?: Filter | null, b?: Filter | null): boolean =
     (fa.actor?.trim() || null) === (fb.actor?.trim() || null) &&
     (fa.year?.trim() || null) === (fb.year?.trim() || null) &&
     (fa.decade?.trim() || null) === (fb.decade?.trim() || null) &&
+    (fa.country?.trim() || null) === (fb.country?.trim() || null) &&
     (fa.quality?.trim() || null) === (fb.quality?.trim() || null) &&
     (fa.showCompleted ?? null) === (fb.showCompleted ?? null) &&
     Boolean(fa.showBroken) === Boolean(fb.showBroken) &&

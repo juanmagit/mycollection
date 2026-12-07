@@ -1,5 +1,11 @@
 import { ConfigStore } from "../../features/config/config-store";
-import { TMDBMovie, TMDBMovieDetails, TMDBPerson } from "../../types/types";
+import {
+  TMDBCollectionDetails,
+  TMDBCollectionSummary,
+  TMDBMovie,
+  TMDBMovieDetails,
+  TMDBPerson,
+} from "../../types/types";
 import { FetchQueue } from "../queue";
 
 export const getGenres = async (): Promise<{id: number, name: string}[]> => {
@@ -32,16 +38,95 @@ export const getMovieData = async (title: string, year?: string): Promise<TMDBMo
 };
 
 export const getMovieDetails = async (id: string): Promise<TMDBMovieDetails> => {
+  const config = ConfigStore.getInstance().getApiConfig();
+  const langParam = config.tmdbLanguage
+    ? `&language=${encodeURIComponent(config.tmdbLanguage)}`
+    : "";
   const res = await FetchQueue.getInstance().fetch(
-    `https://api.themoviedb.org/3/movie/${id}?api_key=${ConfigStore.getInstance().getApiConfig().tmdbApiKey}&append_to_response=credits`
+    `https://api.themoviedb.org/3/movie/${id}?api_key=${config.tmdbApiKey}${langParam}&append_to_response=credits`
   );
   const data = await res.json();
+
+  const rawCollection = data.belongs_to_collection;
+  const belongs_to_collection: TMDBCollectionSummary | null = rawCollection?.id
+    ? {
+        id: String(rawCollection.id),
+        name: rawCollection.name || "",
+        poster_path: rawCollection.poster_path ?? null,
+        backdrop_path: rawCollection.backdrop_path ?? null,
+      }
+    : null;
 
   return {
     runtime: typeof data.runtime === 'number' ? data.runtime : (parseInt(data.runtime, 10) || 0),
     director: data.credits?.crew?.find((person: any) => person.job === "Director")?.name,
     cast: data.credits?.cast?.slice(0, 5).map((actor: any) => actor.name),
     country_code: data.production_countries?.map(c => c.iso_3166_1) ?? [],
+    belongs_to_collection,
+  };
+};
+
+export const getMovieCollection = async (
+  id: string
+): Promise<TMDBCollectionSummary | null> => {
+  const config = ConfigStore.getInstance().getApiConfig();
+  const langParam = config.tmdbLanguage
+    ? `&language=${encodeURIComponent(config.tmdbLanguage)}`
+    : "";
+  const res = await FetchQueue.getInstance().fetch(
+    `https://api.themoviedb.org/3/movie/${id}?api_key=${config.tmdbApiKey}${langParam}`
+  );
+  if (!res.ok) {
+    throw new Error(`TMDB error ${res.status}`);
+  }
+  const data = await res.json();
+  const rawCollection = data.belongs_to_collection;
+
+  return rawCollection?.id
+    ? {
+        id: String(rawCollection.id),
+        name: rawCollection.name || "",
+        poster_path: rawCollection.poster_path ?? null,
+        backdrop_path: rawCollection.backdrop_path ?? null,
+      }
+    : null;
+};
+
+export const getCollectionDetails = async (
+  collectionId: string
+): Promise<TMDBCollectionDetails | null> => {
+  const config = ConfigStore.getInstance().getApiConfig();
+  const langParam = config.tmdbLanguage
+    ? `&language=${encodeURIComponent(config.tmdbLanguage)}`
+    : "";
+  const res = await FetchQueue.getInstance().fetch(
+    `https://api.themoviedb.org/3/collection/${collectionId}?api_key=${config.tmdbApiKey}${langParam}`
+  );
+  if (!res.ok) {
+    return null;
+  }
+  const data = await res.json();
+  if (!data?.id) {
+    return null;
+  }
+
+  return {
+    id: String(data.id),
+    name: data.name || "",
+    overview: data.overview || "",
+    poster_path: data.poster_path ?? null,
+    backdrop_path: data.backdrop_path ?? null,
+    parts: (data.parts || []).map((part: any) => ({
+      id: String(part.id),
+      title: part.title || part.original_title || "",
+      original_title: part.original_title || "",
+      overview: part.overview || "",
+      poster_path: part.poster_path ?? null,
+      backdrop_path: part.backdrop_path ?? null,
+      release_date: part.release_date || "",
+      vote_average: typeof part.vote_average === "number" ? part.vote_average : 0,
+      vote_count: typeof part.vote_count === "number" ? part.vote_count : 0,
+    })),
   };
 };
 

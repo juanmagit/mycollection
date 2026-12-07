@@ -705,7 +705,7 @@ export default function CollectionStatsDashboard({
 
             <RankedBarList
               title="Países de Producción"
-              subtitle="Origen de las películas de tu colección"
+              subtitle="Pulsa un país para filtrar tu colección"
               icon={<Globe size={18} className="text-emerald-400" />}
               accentBarClass="from-emerald-500 to-teal-400"
               accentTextClass="text-emerald-400"
@@ -715,6 +715,7 @@ export default function CollectionStatsDashboard({
                 count: c.count,
                 percentage: c.percentage,
                 leading: <CountryFlag countryCode={c.code} />,
+                href: makeFilterHref({ country: c.code }),
               }))}
             />
           </div>

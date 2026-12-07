@@ -72,9 +72,11 @@ const extractLocation = (trelloLabels: TrelloLabel[]): {
 export default function Configuration({
   movies = [],
   setMovies,
+  onResetCollections,
 }: {
   movies?: Movie[];
   setMovies: (movies: Movie[]) => void;
+  onResetCollections?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [syncType, setSyncType] = useState<'full' | 'fast' | null>(null);
@@ -142,6 +144,7 @@ export default function Configuration({
         director: movieDetails.director,
         cast: movieDetails.cast,
         country_code: movieDetails.country_code,
+        collection: movieDetails.belongs_to_collection,
       },
     };
   };
@@ -314,6 +317,8 @@ export default function Configuration({
     if (confirm("¿Seguro que deseas vaciar la base de datos local de películas?")) {
       setMovies([]);
       localStorage.setItem('my_movies', JSON.stringify([]));
+      localStorage.removeItem('my_collections');
+      onResetCollections?.();
     }
   };
 

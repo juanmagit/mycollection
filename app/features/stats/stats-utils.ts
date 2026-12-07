@@ -1,4 +1,5 @@
 import { Filter, Movie } from "../../types/types";
+import { getCountryName } from "../../utils";
 import { EMPTY_FILTER } from "../../utils/url-state";
 
 export type StatsScope = "all" | "watched" | "pending" | "4k";
@@ -147,20 +148,6 @@ export const formatDurationDays = (totalMinutes: number): string => {
     return `${(totalMinutes / 60).toFixed(1).replace(".", ",")} horas`;
   }
   return `${days.toFixed(1).replace(".", ",")} días seguidos`;
-};
-
-let regionDisplayNames: Intl.DisplayNames | null = null;
-
-const getCountryName = (code: string): string => {
-  const upper = code.toUpperCase();
-  try {
-    if (!regionDisplayNames && typeof Intl !== "undefined" && Intl.DisplayNames) {
-      regionDisplayNames = new Intl.DisplayNames(["es"], { type: "region" });
-    }
-    return regionDisplayNames?.of(upper) ?? upper;
-  } catch {
-    return upper;
-  }
 };
 
 export const computeCollectionStats = (movies: Movie[]): CollectionStats => {
