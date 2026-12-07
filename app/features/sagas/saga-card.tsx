@@ -46,7 +46,7 @@ export default function SagaCard({
   return (
     <article
       id={`saga-${saga.id}`}
-      className={`bg-slate-900 border rounded-2xl overflow-hidden shadow-xl transition-all duration-300 ${
+      className={`scroll-mt-20 bg-slate-900 border rounded-2xl overflow-hidden shadow-xl transition-all duration-300 ${
         highlighted
           ? "border-sky-500 ring-2 ring-sky-500/40"
           : saga.isComplete
