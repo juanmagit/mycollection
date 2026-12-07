@@ -59,6 +59,8 @@ export function parseVoiceInput(
     result.quality = "4K";
   } else if (/\b(full\s*hd|1080p?|alta\s*definicion)\b/i.test(transcript)) {
     result.quality = "FullHD";
+  } else if (/\b(dvd|de\s*uve\s*de|devede)\b/i.test(transcript)) {
+    result.quality = "DVD";
   }
 
   // 2. Watch status detection
@@ -92,7 +94,7 @@ export function parseVoiceInput(
   }
 
   // 3. Decade detection
-  const decadeMatch = transcript.match(/(?:década|decada|años)\s+(?:de\s+los\s+)?([a-z0-9\s]+?)(?=\s+(?:título|película|titulo|pelicula|director|actor|actriz|género|genero|calidad|estado|año|vistas?|pendientes?|4k|full\s*hd)|$)/i);
+  const decadeMatch = transcript.match(/(?:década|decada|años)\s+(?:de\s+los\s+)?([a-z0-9\s]+?)(?=\s+(?:título|película|titulo|pelicula|director|actor|actriz|género|genero|calidad|estado|año|vistas?|pendientes?|4k|full\s*hd|dvd)|$)/i);
   if (decadeMatch && decadeMatch[1]) {
     const dec = parseDecadeWord(decadeMatch[1]);
     if (dec) result.decade = dec;
@@ -120,22 +122,22 @@ export function parseVoiceInput(
   // 5. Check for explicit prefixes ("título...", "director...", "actor...", "género...")
   const hasExplicitPrefix = /\b(título|película|titulo|pelicula|director|actor|actriz|género|genero|año|década|decada)\b/i.test(transcript);
 
-  const titleMatch = transcript.match(/(?:título|película|titulo|pelicula)\s+(.+?)(?=\s+(?:director|actor|actriz|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd)|$)/i);
+  const titleMatch = transcript.match(/(?:título|película|titulo|pelicula)\s+(.+?)(?=\s+(?:director|actor|actriz|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd|dvd)|$)/i);
   if (titleMatch && titleMatch[1]) {
     result.title = titleMatch[1].trim();
   }
 
-  const directorMatch = transcript.match(/(?:director)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|actor|actriz|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd)|$)/i);
+  const directorMatch = transcript.match(/(?:director)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|actor|actriz|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd|dvd)|$)/i);
   if (directorMatch && directorMatch[1]) {
     result.director = directorMatch[1].trim();
   }
 
-  const actorMatch = transcript.match(/(?:actor|actriz)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|director|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd)|$)/i);
+  const actorMatch = transcript.match(/(?:actor|actriz)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|director|género|genero|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd|dvd)|$)/i);
   if (actorMatch && actorMatch[1]) {
     result.actor = actorMatch[1].trim();
   }
 
-  const genreMatch = transcript.match(/(?:género|genero)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|director|actor|actriz|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd)|$)/i);
+  const genreMatch = transcript.match(/(?:género|genero)\s+(.+?)(?=\s+(?:título|película|titulo|pelicula|director|actor|actriz|calidad|estado|año|década|decada|vistas?|pendientes?|4k|full\s*hd|dvd)|$)/i);
   if (genreMatch && genreMatch[1]) {
     result.genre = genreMatch[1].trim();
   }
@@ -143,7 +145,7 @@ export function parseVoiceInput(
   // 6. If NO explicit prefixes were found, do strict exact matching or treat as Title by default
   if (!hasExplicitPrefix) {
     const cleanText = transcript
-      .replace(/\b(4k|full\s*hd|1080p?|alta\s*definición|alta\s*definicion|vistas?|vistos?|completadas?|completados?|pendientes?|por\s+ver|todas?|todos?|década|decada|años?)\b/gi, "")
+      .replace(/\b(4k|full\s*hd|1080p?|alta\s*definición|alta\s*definicion|dvd|de\s*uve\s*de|devede|vistas?|vistos?|completadas?|completados?|pendientes?|por\s+ver|todas?|todos?|década|decada|años?)\b/gi, "")
       .replace(/\b(19\d\d|20[0-3]\d)\b/g, "")
       .trim();
     const cleanNormalized = normalizeStr(cleanText);
@@ -167,7 +169,7 @@ export function parseVoiceInput(
     // If there WERE explicit prefixes and no explicit title was assigned, check if remaining text is available for title
     if (!result.title) {
       let remaining = transcript
-        .replace(/\b(4k|full\s*hd|1080p?|vistas?|vistos?|pendientes?|por\s+ver|todas?)\b/gi, "")
+        .replace(/\b(4k|full\s*hd|1080p?|dvd|de\s*uve\s*de|devede|vistas?|vistos?|pendientes?|por\s+ver|todas?)\b/gi, "")
         .replace(/\b(19\d\d|20[0-3]\d)\b/g, "")
         .trim();
 

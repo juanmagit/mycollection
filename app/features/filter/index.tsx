@@ -642,7 +642,7 @@ export default function FilterComponent({
               <div>
                 <h4 className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-widest">Calidad</h4>
                 <div className="grid grid-cols-1 gap-2">
-                  {['4K', 'FullHD'].map(quality => (
+                  {['4K', 'FullHD', 'DVD'].map(quality => (
                     <button
                       key={quality}
                       onClick={() => setQualityFilter(qualityFilter === quality ? null : quality)}
