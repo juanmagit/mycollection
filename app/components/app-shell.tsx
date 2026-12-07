@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Search, X } from "lucide-react";
 import { useCollection } from "../context/collection-context";
 import LoadingSkeleton from "../features/skeleton";
+import QuickSearch from "./quick-search";
 
 const HEADER_SHADOW_SCROLL_THRESHOLD = 8;
 const SHOW_SCROLL_TOP_THRESHOLD = 240;
@@ -14,6 +15,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { isReady, lastCatalogHref } = useCollection();
   const [hasHeaderShadow, setHasHeaderShadow] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const isConfigRoute = pathname === "/config" || pathname.startsWith("/config/");
   const isStatsRoute = pathname === "/stats" || pathname.startsWith("/stats/");
@@ -49,8 +51,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           hasHeaderShadow ? "shadow-lg shadow-black/40" : ""
         }`}
       >
-        <div className="px-5 pt-3 flex items-center justify-between gap-3">
-          <nav className="flex gap-2 sm:gap-4 overflow-x-auto whitespace-nowrap">
+        <div className="px-5 pt-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-1">
+          <nav className="flex gap-2 sm:gap-4 overflow-x-auto whitespace-nowrap order-1 min-w-0 flex-1 lg:flex-none">
             <Link
               href={!isCatalogRoute ? lastCatalogHref : "/"}
               scroll={isCatalogRoute}
@@ -94,18 +96,48 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
 
-          {showScrollTop && (
+          {/* Single QuickSearch instance: inline on desktop, expandable below nav on mobile */}
+          <div
+            className={`${
+              mobileSearchOpen ? "block" : "hidden"
+            } lg:block w-full lg:w-64 xl:w-72 order-3 lg:order-2 pb-2.5 lg:pb-2 lg:ml-auto`}
+          >
+            <Suspense fallback={null}>
+              <QuickSearch
+                mobileExpanded={mobileSearchOpen}
+                onMobileExpandedChange={setMobileSearchOpen}
+              />
+            </Suspense>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 order-2 lg:order-3 mb-2">
             <button
               type="button"
-              onClick={handleScrollToTop}
-              className="mb-2 shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-sky-400 text-xs font-semibold transition-all active:scale-95"
-              title="Volver arriba"
-              aria-label="Volver arriba"
+              onClick={() => setMobileSearchOpen((prev) => !prev)}
+              className={`lg:hidden inline-flex items-center justify-center p-1.5 rounded-lg border text-xs transition-all active:scale-95 ${
+                mobileSearchOpen
+                  ? "bg-sky-600 border-sky-500 text-white"
+                  : "bg-slate-900 hover:bg-slate-800 border-slate-700/80 text-slate-300 hover:text-sky-400"
+              }`}
+              title={mobileSearchOpen ? "Cerrar buscador" : "Buscar película"}
+              aria-label={mobileSearchOpen ? "Cerrar buscador" : "Buscar película"}
             >
-              <ArrowUp size={14} />
-              <span className="hidden sm:inline">Subir</span>
+              {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
             </button>
-          )}
+
+            {showScrollTop && (
+              <button
+                type="button"
+                onClick={handleScrollToTop}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-sky-400 text-xs font-semibold transition-all active:scale-95"
+                title="Volver arriba"
+                aria-label="Volver arriba"
+              >
+                <ArrowUp size={14} />
+                <span className="hidden sm:inline">Subir</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
