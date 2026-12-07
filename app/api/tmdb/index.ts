@@ -108,9 +108,9 @@ export const getMovieDetails = async (id: string): Promise<TMDBMovieDetails> => 
 
   return {
     runtime: typeof data.runtime === 'number' ? data.runtime : (parseInt(data.runtime, 10) || 0),
-    director: data.credits?.crew?.find((person: any) => person.job === "Director")?.name,
-    cast: data.credits?.cast?.slice(0, 5).map((actor: any) => actor.name),
-    country_code: data.production_countries?.map(c => c.iso_3166_1) ?? [],
+    director: data.credits?.crew?.find((person: any) => person.job === "Director")?.name ?? "",
+    cast: data.credits?.cast?.slice(0, 5).map((actor: any) => actor.name) ?? [],
+    country_code: data.production_countries?.map((c: any) => c.iso_3166_1).filter(Boolean) ?? [],
     belongs_to_collection,
     videoKey: selectBestTrailerKey(data.videos?.results, config.tmdbLanguage),
   };

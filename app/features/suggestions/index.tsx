@@ -89,7 +89,7 @@ export default function Suggestions({
         setCurrentUrl(discoverUrl);
         const { results, totalPages: fetchedTotalPages } = await getDiscoverMovies(discoverUrl, 1);
         const filtered = results
-          .filter((m) => !movies.find(movie => movie.tmdb.id === m.id) && m.poster_path);
+          .filter((m) => !movies.find(movie => movie.tmdb?.id === m.id) && m.poster_path);
 
         setSuggestions(filtered);
         setCurrentPage(1);
@@ -114,7 +114,7 @@ export default function Suggestions({
       const nextPage = currentPage + 1;
       const { results, totalPages: fetchedTotalPages } = await getDiscoverMovies(currentUrl, nextPage);
       const filtered = results
-        .filter((m) => !movies.find(movie => movie.tmdb.id === m.id) && m.poster_path);
+        .filter((m) => !movies.find(movie => movie.tmdb?.id === m.id) && m.poster_path);
 
       setSuggestions((prev) => {
         const existingIds = new Set(prev.map((m) => m.id));
