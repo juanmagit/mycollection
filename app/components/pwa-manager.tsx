@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Download, WifiOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, RefreshCw, WifiOff } from "lucide-react";
 
 const SW_URL = "/mycollection/sw.js";
 const SW_SCOPE = "/mycollection/";
@@ -15,6 +15,10 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function PwaServiceWorkerRegistration() {
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const reloadingRef = useRef(false);
+
   useEffect(() => {
     if (
       process.env.NODE_ENV !== "production" ||
@@ -24,23 +28,98 @@ export function PwaServiceWorkerRegistration() {
       return;
     }
 
-    const register = () => {
-      navigator.serviceWorker
-        .register(SW_URL, { scope: SW_SCOPE })
-        .catch((err) => {
-          console.error("Error registrando Service Worker:", err);
-        });
+    let registration: ServiceWorkerRegistration | null = null;
+
+    const handleControllerChange = () => {
+      if (reloadingRef.current) return;
+      reloadingRef.current = true;
+      window.location.reload();
     };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        registration?.update().catch(() => {
+          // ignore offline update checks
+        });
+      }
+    };
+
+    const register = async () => {
+      try {
+        registration = await navigator.serviceWorker.register(SW_URL, {
+          scope: SW_SCOPE,
+        });
+
+        // If an updated worker is already waiting
+        if (registration.waiting) {
+          setWaitingWorker(registration.waiting);
+        }
+
+        registration.addEventListener("updatefound", () => {
+          const newWorker = registration?.installing;
+          if (!newWorker) return;
+
+          newWorker.addEventListener("statechange", () => {
+            // Only prompt when replacing an already-active worker (not first install)
+            if (
+              newWorker.state === "installed" &&
+              navigator.serviceWorker.controller
+            ) {
+              setWaitingWorker(newWorker);
+            }
+          });
+        });
+      } catch (err) {
+        console.error("Error registrando Service Worker:", err);
+      }
+    };
+
+    navigator.serviceWorker.addEventListener(
+      "controllerchange",
+      handleControllerChange
+    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     if (document.readyState === "complete") {
       register();
     } else {
       window.addEventListener("load", register, { once: true });
-      return () => window.removeEventListener("load", register);
     }
+
+    return () => {
+      window.removeEventListener("load", register);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      navigator.serviceWorker.removeEventListener(
+        "controllerchange",
+        handleControllerChange
+      );
+    };
   }, []);
 
-  return null;
+  if (!waitingWorker) return null;
+
+  const handleApplyUpdate = () => {
+    setUpdating(true);
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  };
+
+  return (
+    <div
+      role="status"
+      className="bg-sky-950/90 border-b border-sky-500/40 px-5 py-2 flex items-center justify-center gap-3 text-xs font-semibold text-sky-100"
+    >
+      <span>Hay una nueva versión disponible.</span>
+      <button
+        type="button"
+        onClick={handleApplyUpdate}
+        disabled={updating}
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] transition-all active:scale-95 disabled:opacity-60"
+      >
+        <RefreshCw size={12} className={updating ? "animate-spin" : ""} />
+        <span>{updating ? "Actualizando..." : "Actualizar ahora"}</span>
+      </button>
+    </div>
+  );
 }
 
 export function PwaInstallButton() {
